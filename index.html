@@ -1,0 +1,1377 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src https://pokeidle.io; frame-src https:; webview-src https:">
+<title>PokeIdleDeck</title>
+<style>
+  /* Paleta do PokeIdle (estilo.css do jogo). */
+  :root {
+    --madeira: #bd6951;
+    --madeira-esc: #914850;
+    --madeira-linha: #480e1e;
+    --creme: #fff6ef;
+    --creme-dim: #f5cdb9;
+    --vao: #33202b;
+    --vao2: #462b39;
+    --vao-luz: #5c3948;
+    --barra-vazia: #1e1219;
+    --ouro: #e2a93f;
+    --ouro-luz: #ffe9a3;
+    --ouro-esc: #7d5313;
+    --verde: #6fd08a;
+    --vermelho: #d8574a;
+    --xadrez-esc: #3357e3;
+    --xadrez-clr: #587aff;
+  }
+
+  @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("https://pokeidle.io/fontes/barlow-400-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("https://pokeidle.io/fontes/barlow-600-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url("https://pokeidle.io/fontes/barlow-700-latin.woff2") format("woff2"); }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex;
+    font: 400 14px Barlow, Tahoma, Verdana, "Segoe UI", sans-serif;
+    color: var(--creme);
+    background-color: var(--xadrez-esc);
+    background-image: repeating-conic-gradient(var(--xadrez-esc) 0 25%, var(--xadrez-clr) 0 50%);
+    background-size: 36px 36px;
+  }
+
+  /* Menu lateral em painel de madeira. */
+  aside {
+    width: 290px; flex: none; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 12px;
+    background: linear-gradient(180deg, var(--madeira), var(--madeira-esc));
+    border-right: 4px solid var(--madeira-linha);
+    box-shadow: inset 0 0 0 2px var(--madeira-esc);
+  }
+  #barra-lateral { transition: width .18s ease, padding .18s ease; }
+  /* Botão de apoio no pé do painel da esquerda, e a janela de preview do link de apoio. */
+  .apoio-dev { margin-top: auto; width: 100%; }
+  #apoio-modal { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
+  #apoio-modal[hidden] { display: none !important; }
+  .apoio-caixa { width: min(1100px, 95vw); height: 94vh; display: flex; flex-direction: column; background: #3a1426; border: 2px solid #ffd96b; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .apoio-topo { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: linear-gradient(180deg, var(--madeira), var(--madeira-esc)); border-bottom: 2px solid var(--madeira-linha); color: #ffd96b; font: 700 15px Barlow, sans-serif; }
+  .apoio-topo button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #914850; color: #fff; font-size: 18px; cursor: pointer; }
+  .apoio-corpo { flex: 1; position: relative; min-height: 0; }
+  .apoio-corpo webview { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cabecalho-lateral { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #alternar-barra { width: 32px; height: 32px; font-size: 18px; }
+  #barra-lateral.recolhida { width: 62px; padding: 10px 6px; overflow-x: hidden; }
+  #barra-lateral.recolhida .titulo, #barra-lateral.recolhida .painel { display: none; }
+  #barra-lateral.recolhida .cabecalho-lateral { justify-content: center; }
+  .titulo {
+    margin: 2px 0 0; font: 700 22px Barlow, sans-serif; letter-spacing: .5px;
+    color: var(--ouro-luz); text-shadow: 0 2px 0 var(--ouro-esc);
+  }
+  .subtitulo { margin: 0; font-size: 12px; color: var(--creme); opacity: .9; line-height: 1.35; }
+
+  .painel {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 10px;
+    background: var(--vao);
+    border: 2px solid var(--madeira-linha);
+    border-radius: 8px;
+    box-shadow: 0 3px 0 var(--madeira-linha);
+  }
+  h2 {
+    margin: 0; font: 700 12px Barlow, sans-serif; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--ouro-luz);
+  }
+
+  .btn {
+    padding: 8px 10px; border-radius: 6px; cursor: pointer;
+    font: 700 14px Barlow, sans-serif; color: #3b1f05;
+    border: 2px solid var(--ouro-esc);
+    background: linear-gradient(180deg, var(--ouro-luz), var(--ouro));
+    box-shadow: inset 0 -3px 0 var(--ouro-esc);
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:active { transform: translateY(1px); box-shadow: inset 0 -1px 0 var(--ouro-esc); }
+  .btn:disabled { cursor: default; opacity: .65; filter: none; }
+  .btn.sec {
+    color: var(--creme); border-color: var(--madeira-linha);
+    background: linear-gradient(180deg, var(--vao-luz), var(--vao2));
+    box-shadow: inset 0 -3px 0 var(--madeira-linha);
+  }
+  .btn.conectado {
+    color: #0f2a17; border-color: #2f7a46;
+    background: linear-gradient(180deg, #b6f0c6, var(--verde));
+    box-shadow: inset 0 -3px 0 #2f7a46;
+  }
+  .btn.ativo { outline: 2px solid var(--ouro-luz); outline-offset: 1px; }
+
+  .linha { display: flex; gap: 6px; align-items: stretch; }
+  .linha > * { flex: 1; }
+  .linha > .btn.sec { flex: 0 0 auto; }
+
+  input, select {
+    width: 100%; padding: 7px 9px; border-radius: 6px;
+    border: 2px solid var(--madeira-linha); background: var(--barra-vazia);
+    color: var(--creme); font: 400 14px Barlow, sans-serif;
+  }
+  input::placeholder { color: var(--creme-dim); opacity: .6; }
+
+  .aviso { font-size: 12px; color: var(--creme-dim); line-height: 1.35; }
+  .aviso:empty { display: none; }
+
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  li {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 9px; border-radius: 6px;
+    background: var(--barra-vazia); border: 2px solid var(--madeira-linha);
+  }
+  li b { font: 700 15px Barlow, sans-serif; color: var(--ouro-luz); }
+  li .aviso { margin: 0; }
+  .instancias { display: flex; flex-direction: column; gap: 6px; }
+  .instancias .btn { text-align: left; }
+  .inst-linha { display: flex; gap: 6px; align-items: stretch; }
+  .inst-linha > .nome-instancia { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inst-linha input { flex: 1; min-width: 0; }
+  .icone-btn { flex: 0 0 auto; width: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; text-align: center; font-size: 15px; line-height: 1; }
+
+  /* Área principal: vista das lives ou do jogo, por instância. */
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .barra-vista {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px 0;
+    background: none;
+    border-bottom: 0;
+  }
+  .barra-vista .btn { min-width: 0; white-space: nowrap; }
+  #barra-lateral.recolhida .barra-vista { grid-template-columns: 1fr; width: 100%; }
+  #barra-lateral.recolhida .barra-vista .btn { width: 100%; height: 40px; padding: 0; font-size: 0; }
+  #barra-lateral.recolhida .barra-vista .btn::after { content: attr(data-curto); font-size: 15px; }
+  #barra-lateral.recolhida .apoio-dev { width: 100%; height: 40px; padding: 0; font-size: 0; }
+  #barra-lateral.recolhida .apoio-dev::after { content: attr(data-curto); font-size: 15px; }
+  #painel-conexoes[hidden] { display: none; }
+  #ver-lives[hidden] { display: none !important; }
+  #corpo { flex: 1; display: flex; min-height: 0; position: relative; }
+  #area { flex: 1; position: relative; min-width: 0; }
+  #alternar-miniaturas {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; z-index: 10;
+    padding: 2px 12px; font-size: 14px; line-height: 1; opacity: .92;
+  }
+  #alternar-miniaturas[hidden] { display: none; }
+  #area.com-mini #alternar-miniaturas { bottom: 138px; }
+  #guia { flex: 1; position: relative; min-width: 0; }
+  #guia[hidden] { display: none; }
+  #guia webview { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Centro da tela de Lives (entre os cards da Twitch e da Kick): duas colunas, uma por plataforma.
+     Cada coluna tem saldo, histórico de resgates e histórico de pontos; cada bloco rola. */
+  #saldo-lateral {
+    position: absolute; top: 12px; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 5;
+    width: 560px; flex: none; overflow: hidden; padding: 0; margin: 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    background: none; border: 0; box-shadow: none;
+  }
+  #saldo-lateral[hidden] { display: none; }
+  .saldo-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+  .saldo-col > .painel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .saldo-col > .painel > h2 { flex: none; }
+  .saldo-col > .painel > ul { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  /* Barra de rolagem no estilo do app (trilha escura, alça dourada). */
+  #saldos, #historico, #area, #grade, #saldo-lateral, aside {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ouro-esc) var(--barra-vazia);
+  }
+  #saldos::-webkit-scrollbar, #historico::-webkit-scrollbar, #saldo-lateral::-webkit-scrollbar, aside::-webkit-scrollbar { width: 8px; }
+  #saldos::-webkit-scrollbar-track, #historico::-webkit-scrollbar-track, #saldo-lateral::-webkit-scrollbar-track, aside::-webkit-scrollbar-track {
+    background: var(--barra-vazia); border-radius: 6px; margin: 2px 0;
+  }
+  #saldos::-webkit-scrollbar-thumb, #historico::-webkit-scrollbar-thumb, #saldo-lateral::-webkit-scrollbar-thumb, aside::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--ouro-luz), var(--ouro)); border-radius: 6px; border: 2px solid var(--barra-vazia);
+  }
+  #saldos::-webkit-scrollbar-thumb:hover, #historico::-webkit-scrollbar-thumb:hover, #saldo-lateral::-webkit-scrollbar-thumb:hover, aside::-webkit-scrollbar-thumb:hover { background: var(--ouro-luz); }
+  /* Instâncias inativas ficam fora da tela, sem display:none: o jogo e as lives continuam rodando. */
+  .inst { position: absolute; inset: 0; display: block; }
+  .inst:not(.ativa) { left: -20000px; right: auto; width: 100%; }
+  /* Miniaturas no rodapé: as outras instâncias aparecem pequenas; a focada ocupa o resto da área. */
+  #area.com-mini .inst.ativa .jogo { bottom: 140px; }
+  #area.com-mini .inst.miniatura { left: var(--x); right: auto; top: auto; bottom: 0; width: var(--w); height: 130px; overflow: hidden; background: #000; border-top: 2px solid var(--madeira-linha); }
+  #area.com-mini .inst.miniatura .jogo { left: 0; right: auto; top: 0; bottom: auto; width: 400%; height: 400%; transform: scale(.25); transform-origin: 0 0; }
+  #area.com-mini .inst.miniatura::after { content: ''; position: absolute; inset: 0; z-index: 6; cursor: pointer; }
+  #area.com-mini .inst.miniatura::before { content: attr(data-nome); position: absolute; top: 4px; left: 6px; z-index: 7; padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; font: 700 12px Barlow, sans-serif; pointer-events: none; }
+  /* Modo "Todas": todas as instâncias lado a lado, cada uma com o nome no canto. */
+  /* A grade de "Todas" é montada por organizarTodas() (colunas, linhas e posição de cada preview). */
+  #area.todas { display: grid; gap: 4px; overflow: hidden; }
+  #area.todas .inst, #area.todas .inst:not(.ativa) { position: relative; left: auto; right: auto; inset: auto; width: auto; height: auto; min-height: 0; min-width: 0; display: block; }
+  /* Preview: a página do jogo continua com o tamanho de uma janela de desktop (1280x800), para o layout e a
+     automação serem os mesmos de quando a instância está em foco. Só a imagem é reduzida (scale). */
+  #area.todas .inst { overflow: hidden; }
+  #area.todas .inst .jogo { left: 0; top: 0; right: auto; bottom: auto; width: 1280px; height: 800px; transform: scale(var(--s, .3)); transform-origin: 0 0; }
+  /* A grade (quadros das lives) segue renderizada, só fora da área visível: display:none deixaria as lives paradas. */
+  #area.todas .inst .grade { left: -20000px; right: auto; top: 0; width: 100%; height: 100%; }
+  #area.todas .inst .jogo { display: block; }
+  #area.todas .inst::before { content: attr(data-nome); position: absolute; top: 4px; left: 6px; z-index: 5; padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; font: 700 12px Barlow, sans-serif; pointer-events: none; }
+
+  /* Lives: Twitch à esquerda, Kick à direita; a coluna do meio (560px) fica para o saldo e os históricos. */
+  .grade {
+    position: absolute; inset: 0; padding: 12px; overflow: auto;
+    display: grid; gap: 10px; align-content: start;
+    grid-template-columns: minmax(0, 1fr) 560px minmax(0, 1fr);
+  }
+  .grade-plat { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .grade-centro { min-width: 0; }
+  .grade-tit {
+    margin: 0; font: 700 13px Barlow, sans-serif; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--ouro-luz); text-shadow: 0 1px 0 var(--ouro-esc);
+  }
+  .grid-plat {
+    display: grid; gap: 10px; align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+  #area[data-vista="jogo"] .grade { left: -20000px; right: auto; width: 100%; }
+  .jogo { position: absolute; inset: 0; display: block; }
+  #area:not([data-vista="jogo"]) .jogo { left: -20000px; right: auto; width: 100%; }
+  .jogo webview, .login webview, .quadro webview { width: 100%; height: 100%; }
+
+  .quadro {
+    position: relative; aspect-ratio: 16 / 9; overflow: hidden;
+    background: #000; border-radius: 8px;
+    border: 3px solid var(--madeira-linha);
+    box-shadow: 0 4px 0 var(--madeira-linha);
+  }
+  .veu { position: absolute; inset: 0; z-index: 1; background: #000; pointer-events: none; }
+  .rotulo-link { pointer-events: auto; cursor: pointer; }
+  .rotulo-link:hover { border-color: var(--ouro); }
+  .rotulo {
+    position: absolute; left: 6px; bottom: 6px; z-index: 2; pointer-events: none;
+    display: flex; align-items: center; gap: 4px;
+    font: 600 12px Barlow, sans-serif; color: var(--creme);
+    background: rgba(51, 32, 43, .9); border: 1px solid var(--madeira-linha);
+    padding: 2px 7px; border-radius: 5px;
+  }
+  .fechar {
+    position: absolute; top: 6px; right: 6px; z-index: 3;
+    width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer;
+    font: 700 14px Barlow, sans-serif; line-height: 1; color: #fff;
+    background: var(--vermelho); border: 2px solid var(--madeira-linha);
+  }
+  .fechar:hover { filter: brightness(1.1); }
+  .controles-resgate { position: absolute; top: 4px; left: 4px; right: 30px; z-index: 4; display: flex; gap: 3px; }
+  .controles-resgate select, .controles-resgate button {
+    font: 600 11px Barlow, sans-serif; padding: 2px 3px; min-width: 0;
+    border-radius: 4px; border: 1px solid var(--madeira-linha);
+    background: rgba(51, 32, 43, .95); color: var(--creme);
+  }
+  .controles-resgate select { flex: 1; }
+  .msg-live {
+    position: absolute; left: 6px; right: 6px; bottom: 30px; z-index: 2; pointer-events: none;
+    font: 600 11px Barlow, sans-serif; color: var(--creme);
+    background: rgba(51, 32, 43, .9); padding: 2px 6px; border-radius: 4px;
+  }
+  .msg-live:empty { display: none; }
+  .premios {
+    position: absolute; inset: 34px 6px 34px 6px; z-index: 5; overflow: auto;
+    background: rgba(30, 18, 25, .96); border: 1px solid var(--madeira-linha); border-radius: 6px;
+    padding: 6px; font: 600 12px Barlow, sans-serif; color: var(--creme);
+  }
+  .premios[hidden] { display: none; }
+  .premio-item { display: block; width: 100%; text-align: left; margin: 3px 0; padding: 5px 7px; border-radius: 4px; border: 1px solid var(--madeira-linha); background: var(--vao); color: var(--creme); font: 600 12px Barlow, sans-serif; cursor: pointer; }
+  .premio-item:disabled { opacity: .45; cursor: default; }
+  #popup-premios { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; }
+  #popup-premios[hidden] { display: none; }
+  .popup-caixa { width: 420px; max-height: 70vh; display: flex; flex-direction: column; background: var(--vao); border: 3px solid var(--madeira-linha); border-radius: 10px; box-shadow: 0 6px 0 var(--madeira-linha); }
+  .popup-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: linear-gradient(180deg, var(--madeira), var(--madeira-esc)); border-bottom: 3px solid var(--madeira-linha); font: 700 15px Barlow, sans-serif; color: var(--ouro-luz); }
+  #popup-premios-fechar { font: 700 15px Barlow, sans-serif; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--madeira-linha); background: var(--vermelho); color: #fff; cursor: pointer; }
+  #popup-premios-lista { overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; font: 600 13px Barlow, sans-serif; color: var(--creme); }
+
+  .icone { display: inline-flex; vertical-align: middle; }
+  .icone svg { width: 14px; height: 14px; }
+
+  #vazio {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; font: 600 18px Barlow, sans-serif;
+    color: var(--creme); text-shadow: 0 2px 0 var(--vao); pointer-events: none;
+  }
+  #vazio[hidden] { display: none; }
+
+  .login {
+    position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--vao);
+  }
+  .login[hidden] { display: none; }
+  .barra-login {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: linear-gradient(180deg, var(--madeira), var(--madeira-esc));
+    border-bottom: 4px solid var(--madeira-linha);
+  }
+  .barra-login .aviso { flex: 1; color: var(--creme); }
+  .login webview { flex: 1; }
+</style>
+</head>
+<body>
+<aside id="barra-lateral">
+  <div class="cabecalho-lateral">
+    <h1 class="titulo">PokeIdleDeck</h1>
+    <button class="btn sec icone-btn" id="alternar-barra" type="button" title="Minimizar painel" aria-label="Minimizar painel" aria-expanded="true" aria-controls="barra-lateral">‹</button>
+  </div>
+
+  <section class="painel">
+    <h2>Instâncias</h2>
+    <div class="instancias" id="lista-instancias"></div>
+    <div class="linha">
+      <button class="btn icone-btn" id="nova-instancia" title="Nova instância" aria-label="Nova instância">+</button>
+      <button class="btn sec icone-btn" id="renomear-instancia" title="Renomear a instância selecionada" aria-label="Renomear">✎</button>
+      <button class="btn sec icone-btn" id="remover-instancia" title="Remover instância" aria-label="Remover instância">🗑</button>
+    </div>
+  </section>
+
+  <div class="barra-vista">
+    <button class="btn sec" id="ver-jogo" data-curto="P" title="Pokeidle">Pokeidle</button>
+    <button class="btn sec" id="ver-lives" data-curto="L" title="Lives">Lives</button>
+    <button class="btn sec" id="ver-guia" data-curto="G" title="Guide">Guide</button>
+    <button class="btn sec" id="ver-todas" data-curto="T" title="Ver todas as instâncias ao mesmo tempo">Todas</button>
+  </div>
+
+  <section class="painel" id="painel-conexoes" hidden>
+    <h2>Conexões desta instância</h2>
+    <div class="linha">
+      <button class="btn" id="conectar-twitch">Conectar Twitch</button>
+      <button class="btn sec" id="sair-twitch">Sair</button>
+    </div>
+    <div class="linha">
+      <button class="btn" id="conectar-kick">Conectar Kick</button>
+      <button class="btn sec" id="sair-kick">Sair</button>
+    </div>
+    <p class="aviso" id="status-conexao"></p>
+  </section>
+
+  <button type="button" class="btn sec apoio-dev" id="apoiar-dev" data-curto="♥" title="Apoie o dev">Apoie o dev</button>
+</aside>
+
+<div id="apoio-modal" hidden>
+  <div class="apoio-caixa" role="dialog" aria-label="Apoie o dev">
+    <div class="apoio-topo"><b>Apoie o dev</b><button type="button" id="apoio-fechar" aria-label="Fechar">×</button></div>
+    <div class="apoio-corpo"></div>
+  </div>
+</div>
+
+<main>
+  <div id="corpo">
+    <div id="area" data-vista="jogo"><button class="btn sec" id="alternar-miniaturas" type="button" aria-expanded="true">Recolher miniaturas</button></div>
+    <div id="guia" hidden></div>
+    <aside id="saldo-lateral">
+  <div class="saldo-col">
+    <section class="painel">
+      <h2>Twitch · Saldo de pontos</h2>
+      <ul id="saldos-twitch"><li class="aviso">Nenhum saldo lido ainda.</li></ul>
+    </section>
+    <section class="painel">
+      <h2>Twitch · Histórico de resgates</h2>
+      <ul id="historico-twitch"><li class="aviso">Nenhum resgate confirmado ainda.</li></ul>
+    </section>
+    <section class="painel">
+      <h2>Twitch · Histórico de pontos</h2>
+      <ul id="pontos-twitch"><li class="aviso">Nenhuma mudança de pontos ainda.</li></ul>
+    </section>
+  </div>
+  <div class="saldo-col">
+    <section class="painel">
+      <h2>Kick · Saldo de pontos</h2>
+      <ul id="saldos-kick"><li class="aviso">Nenhum saldo lido ainda.</li></ul>
+    </section>
+    <section class="painel">
+      <h2>Kick · Histórico de resgates</h2>
+      <ul id="historico-kick"><li class="aviso">Nenhum resgate confirmado ainda.</li></ul>
+    </section>
+    <section class="painel">
+      <h2>Kick · Histórico de pontos</h2>
+      <ul id="pontos-kick"><li class="aviso">Nenhuma mudança de pontos ainda.</li></ul>
+    </section>
+  </div>
+</aside>
+  </div>
+  <div id="vazio">Adicione uma live para começar.</div>
+</main>
+
+<div id="popup-premios" hidden><div class="popup-caixa"><div class="popup-topo"><span id="popup-premios-titulo"></span><button id="popup-premios-fechar" aria-label="Fechar">×</button></div><div id="popup-premios-lista"></div></div></div>
+<script>
+  const PLAT = {
+    twitch: { nome: 'Twitch', login: 'https://www.twitch.tv/login' },
+    kick: { nome: 'Kick', login: 'https://kick.com/login' }
+  };
+  const JOGO_URL = 'https://pokeidle.io/app';
+  const ICONES = {
+    twitch: '<svg viewBox="0 0 24 24" aria-label="Twitch"><path fill="#9146FF" d="M4 2 2 6v14h5v3h3l3-3h4l6-6V2H4zm16 11-3 3h-5l-3 3v-3H5V4h15v9z"/><path fill="#9146FF" d="M15 7h2v5h-2zM10 7h2v5h-2z"/></svg>',
+    kick: '<svg viewBox="0 0 24 24" aria-label="Kick"><rect width="24" height="24" rx="4" fill="#53FC18"/><path fill="#000" d="M6 5h3v5l4-5h4l-5 6 5 8h-4l-3-5v5H6z"/></svg>'
+  };
+  function icone(p) {
+    const s = document.createElement('span');
+    s.className = 'icone';
+    s.innerHTML = ICONES[p];
+    return s;
+  }
+
+  // Estado: instâncias, cada uma com suas conexões e suas lives.
+  // Migra o estado antigo (uma conta só) para a instância principal, mantendo os logins.
+  function carregar() {
+    // Prefere o JSON salvo na pasta de dados; cai no armazenamento antigo se ainda não existir.
+    const doArquivo = window.projeto.carregarEstadoSync();
+    if (doArquivo) {
+      try {
+        const e = JSON.parse(doArquivo);
+        if (e && e.instancias && e.instancias.length) return e;
+      } catch (err) { /* arquivo inválido: usa o armazenamento */ }
+    }
+    const v2 = JSON.parse(localStorage.getItem('pv-estado-v2') || 'null');
+    if (v2 && v2.instancias && v2.instancias.length) return v2;
+    const v1 = JSON.parse(localStorage.getItem('pv-estado') || '{"conectadas":{},"canais":[]}');
+    return {
+      ativa: 'principal',
+      instancias: [{ id: 'principal', nome: 'Conta 1', conectadas: v1.conectadas || {}, canais: v1.canais || [] }]
+    };
+  }
+  const estado = carregar();
+  const saldos = new Map(); // chave: id|plataforma:canal
+  let vista = 'jogo'; // abre primeiro na tela do jogo
+  let modoTodas = false; // mostra todas as instâncias ao mesmo tempo
+  let miniaturasRecolhidas = localStorage.getItem('pv-miniaturas-recolhidas') === '1';
+
+  function salvar() {
+    const json = JSON.stringify(estado);
+    localStorage.setItem('pv-estado-v2', json);
+    window.projeto.salvarEstado(json);
+    sincronizarResgates();
+  }
+  function instancia(id) { return estado.instancias.find(i => i.id === id); }
+  function ativa() { return instancia(estado.ativa) || estado.instancias[0]; }
+  function particao(id, tipo) { return id === 'principal' ? 'persist:' + tipo : 'persist:' + id + '-' + tipo; }
+  function chave(id, p, c) { return id + '|' + p + ':' + c; }
+  function containerDe(id) { return document.querySelector(`.inst[data-id="${id}"]`); }
+
+  // Converte "1.234", "12,3 mil" etc. em número para ordenar.
+  function numero(texto) {
+    const t = String(texto).toLowerCase().trim();
+    const base = parseFloat(t.replace(/\./g, '').replace(',', '.'));
+    if (!Number.isFinite(base)) return 0;
+    return /mil/.test(t) && !/\./.test(t) ? base * 1000 : base;
+  }
+
+  // Lista de saldos da instância ativa, do maior para o menor.
+  // Histórico de resgates confirmados (vem do processo principal: listarHistoricoResgates / onHistoricoResgate).
+  let historicoAtual = [];
+  function formatarHorario(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  // Junta listas sem repetir o mesmo id, do mais recente para o mais antigo.
+  function mesclarHistorico(...listas) {
+    const mapa = new Map();
+    for (const lista of listas) for (const r of lista) if (r && r.id && !mapa.has(r.id)) mapa.set(r.id, r);
+    return [...mapa.values()].sort((x, y) => String(y.horario || '').localeCompare(String(x.horario || '')));
+  }
+  // Só os resgates da instância ativa. Registros antigos (sem instância) são da conta principal.
+  function historicoDaInstancia() {
+    const id = ativa().id;
+    return historicoAtual.filter(r => (r.instancia || 'principal') === id);
+  }
+  function desenharHistorico() { for (const p of ['twitch', 'kick']) desenharHistoricoDe(p); }
+  function desenharHistoricoDe(p) {
+    const ul = document.getElementById('historico-' + p);
+    ul.replaceChildren();
+    const lista = historicoDaInstancia().filter(r => r.plataforma === p);
+    if (!lista.length) {
+      const li = document.createElement('li');
+      li.className = 'aviso';
+      li.textContent = 'Nenhum resgate confirmado ainda.';
+      ul.append(li);
+      return;
+    }
+    for (const r of lista) {
+      const li = document.createElement('li');
+      li.style.flexDirection = 'column';
+      li.style.alignItems = 'flex-start';
+      const topo = document.createElement('span');
+      topo.style.display = 'inline-flex';
+      topo.style.alignItems = 'center';
+      topo.style.gap = '6px';
+      topo.replaceChildren(icone(r.plataforma), document.createTextNode(((PLAT[r.plataforma] && PLAT[r.plataforma].nome) || r.plataforma) + ' · ' + r.streamer));
+      const det = document.createElement('small');
+      det.className = 'aviso';
+      det.textContent = r.horario ? r.recompensa + ' · ' + formatarHorario(r.horario) : r.recompensa;
+      li.append(topo, det);
+      ul.append(li);
+    }
+  }
+  if (window.projeto && window.projeto.listarHistoricoResgates) {
+    window.projeto.listarHistoricoResgates().then(lista => {
+      historicoAtual = mesclarHistorico(historicoAtual, Array.isArray(lista) ? lista : []);
+      desenharHistorico();
+    }).catch(() => desenharHistorico());
+  }
+  if (window.projeto && window.projeto.onHistoricoResgate) {
+    window.projeto.onHistoricoResgate(item => {
+      if (!item) return;
+      historicoAtual = mesclarHistorico([item], historicoAtual);
+      desenharHistorico();
+    });
+  }
+
+  // Histórico de pontos por instância: cada mudança de saldo de um canal (ex.: 900 → 1000, +100).
+  // Com valor abreviado ("1,5 mil") a diferença é aproximada.
+  // Salvo em arquivo (dados\pontos-<instância>.json) pelo processo principal, não no navegador.
+  const LIMITE_PONTOS = 500;
+  const pontosDe = new Map(); // instância -> lista de mudanças (mais recente primeiro)
+  async function carregarPontos(id) {
+    pontosDe.set(id, await window.projeto.lerPontos(id).catch(() => []));
+    desenharPontos();
+  }
+  function registrarPontos(id, d) {
+    const antes = saldos.get(chave(id, d.plataforma, d.canal));
+    if (!antes || antes.valor === d.valor) return;
+    const de = numero(antes.valor);
+    const para = numero(d.valor);
+    if (de === para) return;
+    if (!pontosDe.has(id)) return; // histórico ainda carregando: não grava por cima do arquivo
+    const lista = pontosDe.get(id);
+    lista.unshift({ horario: new Date().toISOString(), plataforma: d.plataforma, canal: d.canal, de: antes.valor, para: d.valor, delta: para - de });
+    lista.length = Math.min(lista.length, LIMITE_PONTOS);
+    window.projeto.gravarPontos(id, lista).catch(() => {});
+    if (ativa().id === id) desenharPontos();
+  }
+  function desenharPontos() { for (const p of ['twitch', 'kick']) desenharPontosDe(p); }
+  function desenharPontosDe(p) {
+    const ul = document.getElementById('pontos-' + p);
+    ul.replaceChildren();
+    const lista = (pontosDe.get(ativa().id) || []).filter(r => r.plataforma === p);
+    if (!lista.length) {
+      const li = document.createElement('li');
+      li.className = 'aviso';
+      li.textContent = 'Nenhuma mudança de pontos ainda.';
+      ul.append(li);
+      return;
+    }
+    for (const r of lista) {
+      const li = document.createElement('li');
+      li.style.flexDirection = 'column';
+      li.style.alignItems = 'flex-start';
+      const topo = document.createElement('span');
+      topo.style.display = 'inline-flex';
+      topo.style.alignItems = 'center';
+      topo.style.gap = '6px';
+      topo.replaceChildren(icone(r.plataforma), document.createTextNode(r.canal));
+      const det = document.createElement('small');
+      det.className = 'aviso';
+      const hora = new Date(r.horario).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      det.textContent = `${hora} · de ${r.de} para ${r.para} (${r.delta > 0 ? '+' : ''}${r.delta})`;
+      li.append(topo, det);
+      ul.append(li);
+    }
+  }
+
+  function desenharSaldos() { for (const p of ['twitch', 'kick']) desenharSaldosDe(p); }
+  function desenharSaldosDe(p) {
+    const ul = document.getElementById('saldos-' + p);
+    ul.replaceChildren();
+    const id = ativa().id;
+    const itens = [...saldos.entries()]
+      .filter(([k, v]) => k.startsWith(id + '|') && v.plataforma === p)
+      .map(([, v]) => v)
+      .sort((a, b) => numero(b.valor) - numero(a.valor) || a.canal.localeCompare(b.canal));
+    if (!itens.length) {
+      const li = document.createElement('li');
+      li.className = 'aviso';
+      li.textContent = 'Nenhum saldo lido ainda.';
+      ul.append(li);
+      return;
+    }
+    for (const i of itens) {
+      const li = document.createElement('li');
+      const nome = document.createElement('span');
+      nome.style.display = 'inline-flex';
+      nome.style.alignItems = 'center';
+      nome.style.gap = '6px';
+      nome.replaceChildren(icone(i.plataforma), document.createTextNode(i.canal));
+      // Clicar no nome abre a live no navegador padrão.
+      nome.style.cursor = 'pointer';
+      nome.title = 'Abrir a live no navegador';
+      nome.onclick = () => window.projeto.abrirNoNavegador('https://' + (i.plataforma === 'twitch' ? 'www.twitch.tv/' : 'kick.com/') + i.canal);
+      const valor = document.createElement('b');
+      valor.textContent = i.valor;
+      li.append(nome, valor);
+      ul.append(li);
+    }
+  }
+
+  function atualizarRotulo(id, p, c) {
+    const rotulo = document.querySelector(`.quadro[data-chave="${chave(id, p, c)}"] .rotulo`);
+    if (!rotulo) return;
+    const s = saldos.get(chave(id, p, c));
+    const texto = s ? c + ' · ' + s.valor : c;
+    rotulo.replaceChildren(icone(p), document.createTextNode(texto));
+  }
+
+  // Um quadro por live, dentro da instância dona.
+  // Resgate de cada live (Kick e Twitch): escolha própria e lista de prêmios da live.
+  // Controles de cada live: só a engrenagem, que abre o pop-up com as recompensas.
+  function criarControlesResgate(id, p, c, quadro) {
+    const item = () => instancia(id).canais.find(i => i.plataforma === p && i.canal === c);
+    const linha = document.createElement('div');
+    linha.className = 'controles-resgate';
+    // Clicar numa recompensa (ou em "sem resgate") define o resgate desta live.
+    quadro._escolher = (chave, nome) => {
+      if (!item()) return;
+      const r = chave || '';
+      gravarResgate(id, p, c, r);
+      quadro.querySelector('webview')?.send('resgate-config', r);
+      quadro.querySelector('.msg-live').textContent = r ? 'Resgate ligado: ' + nome : 'Resgate desligado.';
+      sincronizarResgates();
+    };
+    const engrenagem = document.createElement('button');
+    engrenagem.textContent = '⚙';
+    engrenagem.title = 'Escolher recompensa desta live';
+    engrenagem.setAttribute('aria-label', 'Escolher recompensa');
+    engrenagem.onclick = () => abrirPopupPremios(id, p, c, quadro._escolher);
+    linha.append(engrenagem);
+    // Mostra o resgate já salvo desta live ao abrir a tela.
+    setTimeout(() => {
+      const r = resgateDe(id, p, c);
+      const msg = quadro.querySelector('.msg-live');
+      if (r && msg) {
+        const [t, d] = r.split('|');
+        const rot = { xp: 'XP PokeIdle', cap: 'Capture Boost', lure: 'Secret Lure' };
+        msg.textContent = 'Resgate ligado: +15% ' + (rot[t] || t) + ' ' + (d || '');
+      }
+    }, 0);
+    return linha;
+  }
+
+  // Pop-up com as recompensas de uma live (engrenagem). Clicar numa recompensa define o resgate da live.
+  let pedidoPopup = 0; // só a resposta do pedido mais recente pode aparecer no pop-up
+  function fecharPopupPremios() {
+    pedidoPopup++;
+    document.getElementById('popup-premios').hidden = true;
+  }
+  function mostrarPremios(lista, aoEscolher) {
+    const corpo = document.getElementById('popup-premios-lista');
+    corpo.replaceChildren();
+    const semResgate = document.createElement('button');
+    semResgate.className = 'premio-item';
+    semResgate.textContent = 'Sem resgate automático';
+    semResgate.onclick = () => { fecharPopupPremios(); aoEscolher(null, ''); };
+    corpo.append(semResgate);
+    if (!lista.length) { corpo.textContent = 'Nenhuma recompensa encontrada nesta live.'; return; }
+    for (const pr of lista) {
+      const b = document.createElement('button');
+      b.className = 'premio-item';
+      b.textContent = pr.custo + ' pts — ' + pr.nome;
+      if (pr.chave) {
+        b.onclick = () => { fecharPopupPremios(); aoEscolher(pr.chave, pr.nome); };
+      } else {
+        b.disabled = true;
+        b.title = 'Esta recompensa não é um bônus de +15%';
+      }
+      corpo.append(b);
+    }
+  }
+  async function abrirPopupPremios(id, p, c, aoEscolher) {
+    const pedido = ++pedidoPopup;
+    document.getElementById('popup-premios-titulo').textContent = 'Recompensas de ' + c + ' (' + (p === 'twitch' ? 'Twitch' : 'Kick') + ')';
+    document.getElementById('popup-premios-lista').textContent = 'Carregando recompensas...';
+    document.getElementById('popup-premios').hidden = false;
+    const url = (p === 'twitch' ? 'https://www.twitch.tv/' : 'https://kick.com/') + c;
+    const lista = await window.projeto.listarPremiosJanela(particao(id, p), url);
+    if (pedido !== pedidoPopup) return; // resposta antiga de outro canal
+    mostrarPremios(lista, aoEscolher);
+  }
+
+  // As lives abrem todas de uma vez (sem fila nem pausa). Cada chave só entra uma vez enquanto carrega.
+  const chavesNaFilaLives = new Set();
+
+  function enfileirarLive(chaveLive, montar) {
+    if (chavesNaFilaLives.has(chaveLive)) return;
+    chavesNaFilaLives.add(chaveLive);
+    Promise.resolve()
+      .then(() => montar())
+      .catch((err) => console.error('Carregar live falhou:', err))
+      .finally(() => chavesNaFilaLives.delete(chaveLive));
+  }
+
+  function criarQuadro(id, p, c) {
+    const k = chave(id, p, c);
+    const quadro = document.createElement('div');
+    quadro.className = 'quadro';
+    quadro.dataset.chave = k;
+
+    quadro.hidden = true;
+    let descarregar = null;
+    let recarregar = null;
+    const url = (p === 'twitch' ? 'https://www.twitch.tv/' : 'https://kick.com/') + c;
+    // Monta o webview da live. Resolve quando a live dá sinal (saldo ou online) ou em 15 s, para a fila seguir.
+    const montarLive = () => new Promise((resolve) => {
+      if (!quadro.isConnected || quadro.querySelector('webview')) return resolve();
+      const wv = document.createElement('webview');
+      wv.partition = particao(id, p);
+      wv.src = url;
+      wv.setAttribute('allowpopups', '');
+      let feito = false;
+      let limite = null;
+      const concluir = () => {
+        if (feito) return;
+        feito = true;
+        clearTimeout(limite);
+        resolve();
+      };
+      limite = setTimeout(concluir, 15000);
+      wv.addEventListener('ipc-message', (e) => {
+        if (e.channel === 'saldo' || e.channel === 'online') concluir();
+        if (e.channel === 'saldo') {
+          const d = e.args[0];
+          registrarPontos(id, d);
+          saldos.set(chave(id, d.plataforma, d.canal), d);
+          sincronizarResgates();
+          if (estado.ativa === id || ativa().id === id) desenharSaldos();
+          atualizarRotulo(id, d.plataforma, d.canal);
+        }
+        if (e.channel === 'online') {
+          const online = !!e.args[0];
+          quadro.hidden = !online;
+          if (online) {
+            clearTimeout(descarregar);
+            descarregar = null;
+          } else if (!descarregar) {
+            // A página offline deixa de ocupar um renderer. Verifica de novo em 5 minutos.
+            descarregar = setTimeout(() => {
+              descarregar = null;
+              if (!quadro.isConnected || !quadro.hidden || quadro.querySelector('webview') !== wv) return;
+              wv.remove();
+              recarregar = setTimeout(() => enfileirarLive(k, montarLive), 5 * 60 * 1000);
+            }, 60 * 1000);
+          }
+        }
+        if (e.channel === 'resgate') quadro.querySelector('.msg-live').textContent = e.args[0].msg;
+      });
+      wv.addEventListener('dom-ready', () => {
+        aplicarAudio();
+        wv.send('resgate-config', resgateDe(id, p, c));
+      });
+      quadro.prepend(wv);
+    });
+    const controles = criarControlesResgate(id, p, c, quadro);
+    const msg = document.createElement('div');
+    msg.className = 'msg-live';
+    const premios = document.createElement('div');
+    premios.className = 'premios';
+    premios.hidden = true;
+
+    const rotulo = document.createElement('span');
+    rotulo.className = 'rotulo';
+    rotulo.replaceChildren(icone(p), document.createTextNode(c));
+    // Clique no nome abre a live no navegador padrão.
+    rotulo.classList.add('rotulo-link');
+    rotulo.title = 'Abrir a live no navegador';
+    rotulo.onclick = (e) => {
+      e.stopPropagation();
+      const url = (p === 'twitch' ? 'https://www.twitch.tv/' : 'https://kick.com/') + c;
+      window.projeto.abrirNoNavegador(url);
+    };
+
+    const fechar = document.createElement('button');
+    fechar.className = 'fechar';
+    fechar.textContent = '×';
+    fechar.setAttribute('aria-label', 'Remover ' + c);
+    fechar.onclick = () => {
+      const dono = instancia(id);
+      dono.canais = dono.canais.filter(i => !(i.plataforma === p && i.canal === c));
+      salvar();
+      quadro.remove();
+      clearTimeout(descarregar);
+      clearTimeout(recarregar);
+      saldos.delete(k);
+      desenharSaldos();
+      atualizarVazio();
+    };
+
+    // Véu preto opaco: esconde o vídeo, mas a live continua rodando por baixo.
+    const veu = document.createElement('div');
+    veu.className = 'veu';
+
+    quadro.append(veu, rotulo, controles, msg, premios, fechar);
+    containerDe(id).querySelector(`.grid-plat[data-p="${p}"]`).append(quadro);
+    enfileirarLive(k, montarLive);
+  }
+
+  // Cria o quadro de cada live que ainda não existe, em todas as instâncias.
+  // Instância só carrega lives e o jogo em segundo plano se tiver Twitch ou Kick conectada.
+  function temConexao(inst) {
+    return Object.values(inst.conectadas || {}).some(Boolean);
+  }
+
+  // Lives ligadas por instância (botão Lives em Automações Extras). Desligada, a instância não abre
+  // janelas de live nem faz checagem de online/saldo. Não desconecta Twitch/Kick: o login fica salvo.
+  const livesOn = new Map();
+  const livesAtivasDa = (inst) => livesOn.get(inst.id) === true;
+
+  // Recompensa escolhida para o resgate automático de cada live: guardada no JSON da instância
+  // (dados\config-<instância>.json), na chave "resgates" como { "plataforma|canal": "chave" }.
+  const resgatesDa = new Map();
+  const resgateDe = (id, p, c) => (resgatesDa.get(id) || {})[p + '|' + c] || '';
+  function gravarResgate(id, p, c, chaveRecompensa) {
+    const m = { ...(resgatesDa.get(id) || {}) };
+    if (chaveRecompensa) m[p + '|' + c] = chaveRecompensa;
+    else delete m[p + '|' + c];
+    resgatesDa.set(id, m);
+    window.projeto.configGravar(particao(id, 'game'), { resgates: m }).catch(() => {});
+  }
+
+  async function carregarLivesAtivas() {
+    for (const inst of estado.instancias) {
+      const partition = particao(inst.id, 'game');
+      let cfg = {};
+      try { cfg = (await window.projeto.lerLives(partition)) || {}; } catch { cfg = {}; }
+      let ativo = cfg.livesAtivas;
+      if (ativo === undefined) {
+        // Primeira vez com esta versão: só a primeira instância, se tiver conexão, começa ligada.
+        ativo = inst === estado.instancias[0] && temConexao(inst);
+        try { await window.projeto.gravarLives(partition, ativo); } catch { /* sem gravação: vale só nesta sessão */ }
+      }
+      livesOn.set(inst.id, !!ativo);
+      // Resgates desta instância: lê do JSON; se ainda não existe, copia a escolha antiga (estado-app.json).
+      if (cfg.resgates && typeof cfg.resgates === 'object') {
+        resgatesDa.set(inst.id, cfg.resgates);
+      } else {
+        const m = {};
+        for (const it of inst.canais) if (it.resgate) m[it.plataforma + '|' + it.canal] = it.resgate;
+        resgatesDa.set(inst.id, m);
+        if (Object.keys(m).length) window.projeto.configGravar(partition, { resgates: m }).catch(() => {});
+      }
+    }
+  }
+
+  function removerLivesDaInstancia(id) {
+    for (const q of containerDe(id)?.querySelectorAll('.quadro') ?? []) q.remove();
+  }
+
+  // Quando o botão Lives muda numa instância (pelo card no jogo).
+  window.projeto.onLivesConfig(({ partition, ativo }) => {
+    const inst = estado.instancias.find((i) => particao(i.id, 'game') === partition);
+    if (!inst) return;
+    livesOn.set(inst.id, !!ativo);
+    if (ativo) {
+      desenharGrades();
+      // Lê a lista de lives da tela de bônus agora, sem esperar o próximo ciclo.
+      containerDe(inst.id)?.querySelector('.jogo webview')?.send('sincronizar-bonus');
+    }
+    else removerLivesDaInstancia(inst.id);
+    sincronizarResgates();
+    mostrarAtiva();
+  });
+
+  function desenharGrades() {
+    for (const inst of estado.instancias) {
+      if (!temConexao(inst) || !livesAtivasDa(inst)) continue;
+      const grade = containerDe(inst.id).querySelector('.grade');
+      const presentes = new Set([...grade.querySelectorAll('.quadro')].map(q => q.dataset.chave));
+      for (const item of inst.canais) {
+        if (!presentes.has(chave(inst.id, item.plataforma, item.canal))) criarQuadro(inst.id, item.plataforma, item.canal);
+      }
+    }
+  }
+
+  // Jogo PokeIdle da instância, criado na primeira vez que ela é mostrada.
+  async function garantirJogo(id) {
+    const jogo = containerDe(id).querySelector('.jogo');
+    // Marca antes da espera, para uma segunda chamada não criar outra página do jogo.
+    if (jogo.dataset.jogoPedido || jogo.querySelector('webview')) return;
+    jogo.dataset.jogoPedido = '1';
+    // A extensão precisa estar carregada antes da página do jogo abrir.
+    await window.projeto.extensaoHunt(particao(id, 'game'));
+    const wv = document.createElement('webview');
+    wv.partition = particao(id, 'game');
+    wv.src = JOGO_URL;
+    wv.setAttribute('allowpopups', '');
+    wv.addEventListener('dom-ready', aplicarAudio);
+    wv.addEventListener('ipc-message', (e) => {
+      if (e.channel === 'canais-ao-vivo') sincronizarCanais(id, e.args[0]);
+    });
+    jogo.append(wv);
+  }
+
+  // Adiciona às lives da instância os canais ao vivo da tela de bônus do jogo.
+  function sincronizarCanais(id, lista) {
+    const inst = instancia(id);
+    if (!inst || !livesAtivasDa(inst)) return;
+    let novos = 0;
+    for (const item of lista) {
+      const canal = String(item.canal || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      if (!canal || !['twitch', 'kick'].includes(item.plataforma)) continue;
+      // Só entra live de instância conectada àquela plataforma.
+      if (!inst.conectadas[item.plataforma]) continue;
+      if (inst.canais.some(i => i.plataforma === item.plataforma && i.canal === canal)) continue;
+      inst.canais.push({ plataforma: item.plataforma, canal });
+      novos++;
+    }
+    if (!novos) return;
+    salvar();
+    desenharGrades();
+    atualizarVazio();
+    if (ativa().id === id) {
+      const aviso = document.getElementById('aviso');
+      if (aviso) aviso.textContent = novos + ' live(s) nova(s) vinda(s) da tela de bônus.';
+    }
+  }
+
+  function atualizarVazio() {
+    const vazio = document.getElementById('vazio');
+    vazio.hidden = vista !== 'lives' || ativa().canais.length > 0;
+  }
+
+  // Login: abre dentro da instância, com o botão para continuar.
+  function abrirLogin(id, p) {
+    const area = containerDe(id).querySelector('.login');
+    area.querySelector('webview')?.remove();
+    area.querySelector('.aviso').textContent =
+      'Entre na sua conta da ' + PLAT[p].nome + '. Quando terminar, clique em "Já entrei, continuar".';
+    area.dataset.plataforma = p;
+    const wv = document.createElement('webview');
+    wv.partition = particao(id, p);
+    wv.src = PLAT[p].login;
+    wv.setAttribute('allowpopups', '');
+    area.append(wv);
+    area.hidden = false;
+    atualizarSaldoLateral();
+  }
+
+  // O painel de saldo fica por cima da área das lives. Enquanto o login estiver aberto, ele some,
+  // senão cobre a tela de login da Twitch e da Kick.
+  function atualizarSaldoLateral() {
+    const logando = !!document.querySelector('.login:not([hidden])');
+    document.getElementById('saldo-lateral').hidden = vista !== 'lives' || logando;
+  }
+
+  async function concluirLogin(id) {
+    const area = containerDe(id).querySelector('.login');
+    const p = area.dataset.plataforma;
+    area.querySelector('webview')?.remove();
+    area.hidden = true;
+    atualizarSaldoLateral();
+    if (p === 'kick') {
+      instancia(id).kickConfirmado = true;
+      salvar();
+    }
+    await atualizarConexoes();
+    if (p === 'twitch' && !instancia(id).conectadas[p]) {
+      document.getElementById('status-conexao').textContent =
+        'Não encontrei o login da ' + PLAT[p].nome + '. Tente conectar de novo.';
+    }
+  }
+
+  // Conexões da instância ativa, lendo o login real da sessão.
+  async function atualizarConexoes() {
+    const inst = ativa();
+    for (const p of ['twitch', 'kick']) {
+      // Twitch: verificada pelo cookie de login (auth-token). Kick: o cookie kick_session
+      // também existe para visitantes sem login, então a Kick só conta após confirmação.
+      const logado = p === 'twitch'
+        ? await window.projeto.logado(particao(inst.id, p), p)
+        : !!inst.kickConfirmado;
+      inst.conectadas[p] = logado;
+      const botao = document.getElementById('conectar-' + p);
+      botao.textContent = logado ? PLAT[p].nome + ' conectada' : 'Conectar ' + PLAT[p].nome;
+      botao.classList.toggle('conectado', logado);
+      botao.disabled = logado;
+    }
+    salvar();
+    // Ao conectar, carrega o jogo desta instância (sincroniza as lives) e mostra as lives.
+    if (temConexao(inst)) { garantirJogo(inst.id); desenharGrades(); }
+  }
+
+  async function sair(p) {
+    const inst = ativa();
+    if (!confirm('Sair da ' + PLAT[p].nome + ' apaga o login só desta instância. Continuar?')) return;
+    await window.projeto.limpar(particao(inst.id, p));
+    delete inst.conectadas[p];
+    if (p === 'kick') delete inst.kickConfirmado;
+    inst.canais = inst.canais.filter(i => i.plataforma !== p);
+    for (const q of containerDe(inst.id).querySelectorAll(`.quadro[data-chave^="${inst.id}|${p}:"]`)) q.remove();
+    for (const k of [...saldos.keys()]) if (k.startsWith(inst.id + '|' + p + ':')) saldos.delete(k);
+    salvar();
+    desenharSaldos();
+    atualizarVazio();
+    atualizarConexoes();
+  }
+
+  // Instâncias: menu, criação, remoção, troca e renomear.
+  let renomeando = null; // id da instância em edição de nome
+
+  function botaoIcone(titulo, texto, classe, acao) {
+    const b = document.createElement('button');
+    b.className = 'btn icone-btn ' + classe;
+    b.title = titulo;
+    b.setAttribute('aria-label', titulo);
+    b.textContent = texto;
+    b.onclick = acao;
+    return b;
+  }
+
+  function confirmarRenomear(inst, novo) {
+    const nome = novo.trim().slice(0, 30);
+    if (nome) inst.nome = nome;
+    renomeando = null;
+    salvar();
+    desenharLista();
+  }
+
+  function desenharLista() {
+    const lista = document.getElementById('lista-instancias');
+    lista.replaceChildren();
+    for (const inst of estado.instancias) {
+      const linha = document.createElement('div');
+      linha.className = 'inst-linha';
+
+      if (renomeando === inst.id) {
+        // Modo de edição: campo, Salvar (✓) e Cancelar (×).
+        const campo = document.createElement('input');
+        campo.value = inst.nome;
+        campo.maxLength = 30;
+        campo.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') confirmarRenomear(inst, campo.value);
+          if (e.key === 'Escape') { renomeando = null; desenharLista(); }
+        });
+        linha.append(
+          campo,
+          botaoIcone('Salvar', '✓', 'sec', () => confirmarRenomear(inst, campo.value)),
+          botaoIcone('Cancelar', '×', 'sec', () => { renomeando = null; desenharLista(); })
+        );
+        lista.append(linha);
+        setTimeout(() => { campo.focus(); campo.select(); }, 0);
+        continue;
+      }
+
+      const b = document.createElement('button');
+      b.className = 'btn sec' + (inst.id === ativa().id ? ' ativo' : '');
+      b.textContent = inst.nome;
+      b.classList.add('nome-instancia');
+      b.onclick = () => { estado.ativa = inst.id; salvar(); renomeando = null; mostrarAtiva(); };
+      // Recarrega só a página do PokeIdle desta instância.
+      const recarregar = botaoIcone('Recarregar o PokeIdle desta instância', '⟳', 'sec', () => recarregarJogo(inst.id));
+      linha.append(b, recarregar);
+      lista.append(linha);
+    }
+  }
+
+  // Recarrega só a página do PokeIdle da instância indicada (o webview dela).
+  function recarregarJogo(id) {
+    const wv = containerDe(id)?.querySelector('.jogo webview');
+    if (wv) wv.reload();
+  }
+
+  function criarContainer(id) {
+    const div = document.createElement('div');
+    div.className = 'inst';
+    div.dataset.id = id;
+    div.innerHTML = '<div class="grade">' +
+      '<div class="grade-plat"><h3 class="grade-tit">Twitch</h3><div class="grid-plat" data-p="twitch"></div></div>' +
+      '<div class="grade-centro"></div>' +
+      '<div class="grade-plat"><h3 class="grade-tit">Kick</h3><div class="grid-plat" data-p="kick"></div></div>' +
+      '</div><div class="jogo"></div>' +
+      '<div class="login" hidden><div class="barra-login"><span class="aviso"></span>' +
+      '<button class="btn">Já entrei, continuar</button></div></div>';
+    div.querySelector('.login .btn').onclick = () => concluirLogin(id);
+    document.getElementById('area').append(div);
+    // A aba PokeIdle carrega em todas as instâncias ao abrir o app, sem precisar clicar na instância.
+    garantirJogo(id);
+    return div;
+  }
+
+  function garantirContainers() {
+    for (const inst of estado.instancias) {
+      if (!containerDe(inst.id)) criarContainer(inst.id);
+    }
+  }
+
+  // Pede ao app para ler, em segundo plano, as recompensas de todas as lives (cache de 15 minutos).
+  function preCarregarPremios() {
+    const itens = [];
+    for (const inst of estado.instancias) {
+      if (!livesAtivasDa(inst)) continue;
+      for (const it of inst.canais) {
+        if (it.plataforma !== 'twitch' && it.plataforma !== 'kick') continue;
+        itens.push({ partition: particao(inst.id, it.plataforma), url: (it.plataforma === 'twitch' ? 'https://www.twitch.tv/' : 'https://kick.com/') + it.canal });
+      }
+    }
+    window.projeto.preCarregarPremios(itens);
+  }
+
+  // Envia ao processo principal a lista de lives com resgate automático escolhido.
+  function sincronizarResgates() {
+    const itens = [];
+    for (const inst of estado.instancias) {
+      if (!livesAtivasDa(inst)) continue;
+      for (const it of inst.canais) {
+        const r = resgateDe(inst.id, it.plataforma, it.canal);
+        if (!r || (it.plataforma !== 'twitch' && it.plataforma !== 'kick')) continue;
+        itens.push({
+          partition: particao(inst.id, it.plataforma),
+          url: (it.plataforma === 'twitch' ? 'https://www.twitch.tv/' : 'https://kick.com/') + it.canal,
+          chave: r,
+          saldo: saldos.has(chave(inst.id, it.plataforma, it.canal))
+            ? numero(saldos.get(chave(inst.id, it.plataforma, it.canal)).valor)
+            : null
+        });
+      }
+    }
+    window.projeto.definirResgates(itens);
+  }
+  // Mostra no quadro da live o status vindo do resgate automático.
+  window.projeto.onResgateStatus(({ canal, msg }) => {
+    for (const q of document.querySelectorAll('.quadro')) {
+      if (canal && q.dataset.chave.endsWith('|' + canal)) q.querySelector('.msg-live').textContent = msg;
+    }
+  });
+
+  // Som: só a página do Pokeidle da instância ativa, na tela do jogo, pode ter som.
+  // Lives e as outras instâncias ficam sempre mudas.
+  function aplicarAudio() {
+    for (const wv of document.querySelectorAll('webview')) {
+      const ehJogo = /(^persist:game$)|(-game$)/.test(wv.partition || '');
+      const ehDoAtivo = wv.closest('.inst')?.dataset.id === ativa().id;
+      const soar = ehJogo && ehDoAtivo && vista === 'jogo';
+      try { wv.setAudioMuted(!soar); } catch (e) { /* webview ainda não carregou */ }
+    }
+  }
+
+  // Guia (pokeidleguide.io): só carrega ao clicar na aba e é descarregado ao sair dela.
+  function abrirGuia() {
+    const g = document.getElementById('guia');
+    if (!g.querySelector('webview')) {
+      const wv = document.createElement('webview');
+      wv.partition = 'persist:guia';
+      wv.src = 'https://pokeidleguide.io/#home';
+      wv.setAttribute('allowpopups', '');
+      wv.addEventListener('dom-ready', () => { try { wv.setAudioMuted(true); } catch (e) { /* ainda não carregou */ } });
+      g.append(wv);
+    }
+    g.hidden = false;
+  }
+  function fecharGuia() {
+    const g = document.getElementById('guia');
+    g.replaceChildren();
+    g.hidden = true;
+  }
+
+  // O botão Lives só aparece quando as lives da instância ativa estão ligadas.
+  function atualizarBotaoLives() {
+    const on = livesAtivasDa(ativa());
+    document.getElementById('ver-lives').hidden = !on;
+    if (!on && vista === 'lives') vista = 'jogo';
+  }
+
+  function atualizarMiniaturas(id) {
+    const outras = [...document.querySelectorAll('.inst')].filter((c) => c.dataset.id !== id);
+    const disponiveis = !modoTodas && vista === 'jogo' && outras.length > 0;
+    const comMini = disponiveis && !miniaturasRecolhidas;
+    document.getElementById('area').classList.toggle('com-mini', comMini);
+    const botao = document.getElementById('alternar-miniaturas');
+    botao.hidden = !disponiveis;
+    // Só a seta aparece: ▼ recolhe as miniaturas, ▲ mostra. O texto vai para o título e para o leitor de tela.
+    botao.textContent = comMini ? '▼' : '▲';
+    botao.title = comMini ? 'Recolher miniaturas' : 'Mostrar miniaturas';
+    botao.setAttribute('aria-label', botao.title);
+    botao.setAttribute('aria-expanded', String(comMini));
+    // Ao trocar de instância, a nova ativa pode ter sido miniatura na vista anterior.
+    // Remova a classe de todas antes de marcar apenas as demais como miniaturas.
+    for (const c of document.querySelectorAll('.inst')) c.classList.remove('miniatura');
+    outras.forEach((c, i) => {
+      if (comMini) {
+        c.classList.add('miniatura');
+        c.style.setProperty('--x', (i * 100 / outras.length) + '%');
+        c.style.setProperty('--w', (100 / outras.length) + '%');
+      }
+    });
+  }
+
+  function mostrarAtiva() {
+    const id = ativa().id;
+    atualizarBotaoLives();
+    estado.ativa = id;
+    salvar();
+    for (const c of document.querySelectorAll('.inst')) {
+      c.classList.toggle('ativa', c.dataset.id === id && vista !== 'guia');
+      c.dataset.nome = instancia(c.dataset.id)?.nome || '';
+    }
+    document.getElementById('area').classList.toggle('todas', modoTodas && vista !== 'guia');
+    atualizarTodas();
+    document.getElementById('ver-todas').classList.toggle('ativo', modoTodas);
+    atualizarMiniaturas(id);
+    document.getElementById('area').dataset.vista = vista;
+    document.getElementById('area').hidden = vista === 'guia';
+    if (vista === 'guia') abrirGuia(); else fecharGuia();
+    document.getElementById('ver-guia').classList.toggle('ativo', vista === 'guia');
+    atualizarSaldoLateral();
+    document.getElementById('painel-conexoes').hidden = vista !== 'lives';
+    document.getElementById('ver-lives').classList.toggle('ativo', vista === 'lives');
+    document.getElementById('ver-jogo').classList.toggle('ativo', vista === 'jogo');
+    if (vista === 'jogo') garantirJogo(id);
+    aplicarAudio();
+    if (vista === 'lives') preCarregarPremios();
+    desenharLista();
+    desenharSaldos();
+    desenharHistorico();
+    desenharPontos();
+    atualizarVazio();
+    atualizarConexoes();
+  }
+
+  document.getElementById('ver-lives').onclick = () => { vista = 'lives'; modoTodas = false; mostrarAtiva(); };
+  document.getElementById('ver-jogo').onclick = () => { vista = 'jogo'; modoTodas = false; mostrarAtiva(); };
+  document.getElementById('ver-guia').onclick = () => { vista = 'guia'; modoTodas = false; mostrarAtiva(); };
+  document.getElementById('ver-todas').onclick = () => { modoTodas = !modoTodas; if (modoTodas) vista = 'jogo'; mostrarAtiva(); };
+  document.getElementById('alternar-miniaturas').onclick = () => {
+    miniaturasRecolhidas = !miniaturasRecolhidas;
+    localStorage.setItem('pv-miniaturas-recolhidas', miniaturasRecolhidas ? '1' : '0');
+    atualizarMiniaturas(ativa().id);
+  };
+  const barraLateral = document.getElementById('barra-lateral');
+  const alternarBarra = document.getElementById('alternar-barra');
+  function ajustarBarra(recolhida) {
+    barraLateral.classList.toggle('recolhida', recolhida);
+    alternarBarra.textContent = recolhida ? '›' : '‹';
+    alternarBarra.title = alternarBarra.ariaLabel = recolhida ? 'Expandir painel' : 'Minimizar painel';
+    alternarBarra.setAttribute('aria-expanded', String(!recolhida));
+  }
+  ajustarBarra(localStorage.getItem('pv-barra-recolhida') === '1');
+  alternarBarra.onclick = () => {
+    const recolhida = !barraLateral.classList.contains('recolhida');
+    ajustarBarra(recolhida);
+    localStorage.setItem('pv-barra-recolhida', recolhida ? '1' : '0');
+  };
+  // Clicar numa miniatura troca a instância em foco.
+  document.getElementById('area').addEventListener('click', (e) => {
+    const c = e.target.closest?.('.inst.miniatura');
+    if (!c) return;
+    estado.ativa = c.dataset.id; salvar(); mostrarAtiva();
+  });
+
+  const LIMITE_INSTANCIAS = 4; // cada pessoa pode ter até 4 contas no PokeIdle (termos do jogo)
+  document.getElementById('nova-instancia').onclick = () => {
+    if (estado.instancias.length >= LIMITE_INSTANCIAS) {
+      document.getElementById('status-conexao').textContent = 'O limite é de ' + LIMITE_INSTANCIAS + ' instâncias.';
+      return;
+    }
+    const id = 'i' + Date.now().toString(36);
+    estado.instancias.push({ id, nome: 'Conta ' + (estado.instancias.length + 1), conectadas: {}, canais: [] });
+    estado.ativa = id;
+    salvar();
+    criarContainer(id);
+    mostrarAtiva();
+  };
+
+  // Renomear a instância selecionada: a linha dela vira campo com ✓ (salvar) e × (cancelar).
+  document.getElementById('renomear-instancia').onclick = () => {
+    renomeando = ativa().id;
+    desenharLista();
+  };
+
+  document.getElementById('remover-instancia').onclick = async () => {
+    const inst = ativa();
+    if (estado.instancias.length === 1) {
+      document.getElementById('status-conexao').textContent = 'Mantenha pelo menos uma instância.';
+      return;
+    }
+    if (!confirm('Remover "' + inst.nome + '" apaga o login do jogo, da Twitch e da Kick dela neste app. Continuar?')) return;
+    for (const tipo of ['twitch', 'kick', 'game']) await window.projeto.limpar(particao(inst.id, tipo));
+    containerDe(inst.id)?.remove();
+    for (const k of [...saldos.keys()]) if (k.startsWith(inst.id + '|')) saldos.delete(k);
+    estado.instancias = estado.instancias.filter(i => i.id !== inst.id);
+    window.projeto.apagarPontos(inst.id).catch(() => {});
+    estado.ativa = estado.instancias[0].id;
+    salvar();
+    mostrarAtiva();
+  };
+
+  document.getElementById('conectar-twitch').onclick = () => abrirLogin(ativa().id, 'twitch');
+  document.getElementById('conectar-kick').onclick = () => abrirLogin(ativa().id, 'kick');
+  document.getElementById('sair-twitch').onclick = () => sair('twitch');
+  document.getElementById('sair-kick').onclick = () => sair('kick');
+
+  document.getElementById('popup-premios-fechar').onclick = fecharPopupPremios;
+  document.getElementById('popup-premios').addEventListener('click', (e) => { if (e.target.id === 'popup-premios') fecharPopupPremios(); });
+  // Apoie o dev: abre o preview do link num pop-up; fechar (× ou clicar fora) apaga a janela.
+  const apoioModal = document.getElementById('apoio-modal');
+  function fecharApoio() { apoioModal.querySelector('webview')?.remove(); apoioModal.hidden = true; }
+  function abrirApoio() {
+    if (!apoioModal.querySelector('webview')) {
+      const wv = document.createElement('webview');
+      wv.partition = 'persist:guia';
+      wv.src = 'https://livepix.gg/iamversus';
+      wv.setAttribute('allowpopups', '');
+      // Reduz um pouco a página para caber na janela sem barra de rolagem.
+      wv.addEventListener('dom-ready', () => { try { wv.setZoomFactor(0.8); } catch { /* ainda não disponível */ } });
+      apoioModal.querySelector('.apoio-corpo').append(wv);
+    }
+    apoioModal.hidden = false;
+  }
+  document.getElementById('apoiar-dev').onclick = abrirApoio;
+  document.getElementById('apoio-fechar').onclick = fecharApoio;
+  apoioModal.addEventListener('click', (e) => { if (e.target === apoioModal) fecharApoio(); });
+
+  // Escala de cada preview da visualização "Todas": cabe o jogo de 1280x800 no quadro, sem mudar o layout dele.
+  const ajustarEscalaTodas = () => {
+    for (const c of document.querySelectorAll('.inst')) {
+      if (!c.dataset.escalaVigiada) { observadorEscala.observe(c); c.dataset.escalaVigiada = '1'; }
+      c.style.setProperty('--s', String(Math.min(c.clientWidth / 1280, c.clientHeight / 800) || 0.3));
+    }
+  };
+  // Organiza os previews de "Todas" sem vãos: 1 ocupa tudo; 2 lado a lado; 4 em 2x2; 5 em 3+2.
+  // Número de linhas pelo formato da área; cada linha ocupa a largura toda (as linhas menores se alargam).
+  const organizarTodas = () => {
+    const area = document.getElementById('area');
+    const insts = [...document.querySelectorAll('.inst')];
+    const n = insts.length;
+    if (!n) return;
+    const aspecto = area.clientHeight / Math.max(1, area.clientWidth);
+    const R = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * aspecto))));
+    const base = Math.floor(n / R);
+    const extra = n % R;
+    const linhas = Array.from({ length: R }, (_, i) => base + (i < extra ? 1 : 0));
+    const mmc = (a, b) => { const g = (x, y) => (y ? g(y, x % y) : x); return (a * b) / g(a, b); };
+    const C = linhas.reduce(mmc, 1);
+    area.style.gridTemplateColumns = `repeat(${C}, minmax(0, 1fr))`;
+    area.style.gridTemplateRows = `repeat(${R}, minmax(0, 1fr))`;
+    let idx = 0;
+    linhas.forEach((k, r) => {
+      const span = C / k;
+      for (let j = 0; j < k; j++, idx++) {
+        insts[idx].style.gridRow = String(r + 1);
+        insts[idx].style.gridColumn = `${j * span + 1} / span ${span}`;
+      }
+    });
+  };
+  // Só no modo "Todas": organiza a grade e recalcula a escala. Fora dele, limpa o que foi montado.
+  const atualizarTodas = () => {
+    const area = document.getElementById('area');
+    if (modoTodas && vista !== 'guia') {
+      organizarTodas();
+      ajustarEscalaTodas();
+    } else {
+      area.style.gridTemplateColumns = '';
+      area.style.gridTemplateRows = '';
+      for (const c of document.querySelectorAll('.inst')) { c.style.gridRow = ''; c.style.gridColumn = ''; }
+    }
+  };
+  // Vigia a área e cada preview: muda o tamanho de qualquer um deles (janela, grade, nova instância), a grade acompanha.
+  const observadorEscala = new ResizeObserver(() => atualizarTodas());
+  observadorEscala.observe(document.getElementById('area'));
+
+  for (const inst of estado.instancias) carregarPontos(inst.id);
+  garantirContainers();
+  mostrarAtiva();
+  // Só depois de saber quais instâncias têm lives ligadas é que as janelas são criadas.
+  carregarLivesAtivas().then(() => {
+    mostrarAtiva();
+    desenharGrades();
+    sincronizarResgates();
+    preCarregarPremios();
+    // O resgate automático só roda com o custo do prêmio já lido. Esse custo expira em 15 min e antes
+    // só era atualizado ao abrir a tela Lives. Agora é relido a cada 10 min, nas instâncias com Lives ligadas.
+    setInterval(preCarregarPremios, 10 * 60 * 1000);
+  });
+</script>
+</body>
+</html>

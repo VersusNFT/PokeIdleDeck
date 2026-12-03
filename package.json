@@ -1,0 +1,40 @@
+{
+  "name": "projeto-view-app",
+  "version": "0.1.0",
+  "description": "Lives da Twitch e Kick em abas, dentro de um app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.pokeidledeck.app",
+    "productName": "PokeIdleDeck",
+    "directories": { "output": "dist" },
+    "files": [
+      "**/*",
+      "!dados/**",
+      "!dist/**",
+      "!logs/**",
+      "!node_modules/**/{test,tests,docs,example,examples}/**",
+      "!fix-conf3.tmp.js",
+      "!textura-barra.png",
+      "!icone.ico"
+    ],
+    "asarUnpack": [
+      "extensao-hunt/**"
+    ],
+    "win": {
+      "icon": "icone.ico",
+      "target": [ "portable" ]
+    }
+  }
+}
