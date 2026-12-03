@@ -108,7 +108,9 @@ ipcMain.handle('abrir-no-navegador', (_e, url) => {
 ipcMain.handle('logado', async (_e, partition, plataforma) => {
   if (!PARTICAO_OK.test(partition) || !URL_LOGIN[plataforma]) return false;
   const cookies = await session.fromPartition(partition).cookies.get({ url: URL_LOGIN[plataforma] });
-  return cookies.some(c => /auth|session|token/i.test(c.name));
+  // Só o cookie que o site grava ao logar. Sem login, a Twitch já grava api_token e unique_id: não contam.
+  const nomeDoLogin = plataforma === 'twitch' ? 'auth-token' : 'kick_session';
+  return cookies.some(c => c.name === nomeDoLogin && c.value);
 });
 
 // Apaga os dados de uma sessão (login, cookies) quando o usuário sai ou remove a instância.

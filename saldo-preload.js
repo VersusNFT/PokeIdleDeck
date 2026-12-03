@@ -146,18 +146,17 @@ async function livesLigadasNestaInstancia() {
   const cfg = await ipcRenderer.invoke('pih-config', 'ler').catch(() => null);
   return cfg?.livesAtivas === true;
 }
-async function sincronizarBonus() {
+// Só abre a tela de cada plataforma que está conectada nesta instância (o app envia a lista).
+// Sem conexão na plataforma, não clica no botão dela.
+async function sincronizarBonus(conectadas = {}) {
   if (!location.hostname.endsWith('pokeidle.io')) return;
   if (!(await livesLigadasNestaInstancia())) return;
-  await abrirBonus(['twitch ao vivo', 'bônus twitch']);
+  if (conectadas.twitch) await abrirBonus(['twitch ao vivo', 'bônus twitch']);
   if (!(await livesLigadasNestaInstancia())) return;
-  await abrirBonus(['kick ao vivo', 'bônus na kick']);
+  if (conectadas.kick) await abrirBonus(['kick ao vivo', 'bônus na kick']);
 }
-// Verifica ao abrir o app e depois a cada 15 minutos (só nas instâncias com Lives ligadas).
-setInterval(sincronizarBonus, 15 * 60 * 1000);
-setTimeout(sincronizarBonus, 8000);
-// Quando o botão Lives é ligado, lê a lista na hora em vez de esperar o próximo ciclo.
-ipcRenderer.on('sincronizar-bonus', () => { void sincronizarBonus(); });
+// O app decide quando ler (ao ligar Lives, ao abrir e a cada 15 min) e manda as plataformas conectadas.
+ipcRenderer.on('sincronizar-bonus', (_e, conectadas) => { void sincronizarBonus(conectadas || {}); });
 
 // Resgate automático de bônus (Kick e Twitch). A instância escolhe o tipo (XP, Capture Boost,
 // Secret Lure) e a duração; o nome do prêmio varia por canal, então o bônus é identificado pelo

@@ -855,7 +855,7 @@
     if (ativo) {
       desenharGrades();
       // Lê a lista de lives da tela de bônus agora, sem esperar o próximo ciclo.
-      containerDe(inst.id)?.querySelector('.jogo webview')?.send('sincronizar-bonus');
+      sincronizarBonusDe(inst);
     }
     else removerLivesDaInstancia(inst.id);
     sincronizarResgates();
@@ -868,10 +868,25 @@
       const grade = containerDe(inst.id).querySelector('.grade');
       const presentes = new Set([...grade.querySelectorAll('.quadro')].map(q => q.dataset.chave));
       for (const item of inst.canais) {
+        // Só mostra e checa lives de plataforma conectada nesta instância.
+        if (!inst.conectadas[item.plataforma]) continue;
         if (!presentes.has(chave(inst.id, item.plataforma, item.canal))) criarQuadro(inst.id, item.plataforma, item.canal);
       }
     }
   }
+
+  // Pede à página do jogo a lista de lives, só com as plataformas conectadas nesta instância.
+  // Sem Lives ligadas ou sem nenhuma conexão, não pede nada: a página não abre as telas de Twitch e Kick.
+  function sincronizarBonusDe(inst) {
+    if (!inst || !livesAtivasDa(inst) || !temConexao(inst)) return;
+    const w = containerDe(inst.id)?.querySelector('.jogo webview');
+    if (!w) return;
+    // Antes de a página carregar, o envio falha: nesse caso o primeiro envio vem do dom-ready.
+    try { w.send('sincronizar-bonus', { twitch: !!inst.conectadas.twitch, kick: !!inst.conectadas.kick }); }
+    catch { /* página ainda não carregou */ }
+  }
+  // A cada 15 minutos, em todas as instâncias com Lives e conexão.
+  setInterval(() => estado.instancias.forEach(sincronizarBonusDe), 15 * 60 * 1000);
 
   // Jogo PokeIdle da instância, criado na primeira vez que ela é mostrada.
   async function garantirJogo(id) {
@@ -885,7 +900,11 @@
     wv.partition = particao(id, 'game');
     wv.src = JOGO_URL;
     wv.setAttribute('allowpopups', '');
-    wv.addEventListener('dom-ready', aplicarAudio);
+    wv.addEventListener('dom-ready', () => {
+      aplicarAudio();
+      // Primeira leitura da lista, alguns segundos depois de a página do jogo carregar.
+      setTimeout(() => sincronizarBonusDe(instancia(id)), 8000);
+    });
     wv.addEventListener('ipc-message', (e) => {
       if (e.channel === 'canais-ao-vivo') sincronizarCanais(id, e.args[0]);
     });
@@ -921,12 +940,13 @@
     vazio.hidden = vista !== 'lives' || ativa().canais.length > 0;
   }
 
-  // Login: abre dentro da instância, com o botão para continuar.
+  // Login: abre dentro da instância. A conexão é confirmada sozinha (vigiarLogin); o botão só cancela.
+  let vigiaLogin = null;
   function abrirLogin(id, p) {
     const area = containerDe(id).querySelector('.login');
-    area.querySelector('webview')?.remove();
+    encerrarLogin(id);
     area.querySelector('.aviso').textContent =
-      'Entre na sua conta da ' + PLAT[p].nome + '. Quando terminar, clique em "Já entrei, continuar".';
+      'Entre na sua conta da ' + PLAT[p].nome + '. Quando o login terminar, a conexão é confirmada sozinha.';
     area.dataset.plataforma = p;
     const wv = document.createElement('webview');
     wv.partition = particao(id, p);
@@ -935,6 +955,39 @@
     area.append(wv);
     area.hidden = false;
     atualizarSaldoLateral();
+    vigiaLogin = setInterval(() => vigiarLogin(id, p), 1500);
+  }
+
+  // Fecha a área de login sem conectar. Usado no cancelar e quando o login é confirmado.
+  function encerrarLogin(id) {
+    if (vigiaLogin) clearInterval(vigiaLogin);
+    vigiaLogin = null;
+    const area = containerDe(id)?.querySelector('.login');
+    if (!area) return;
+    area.querySelector('webview')?.remove();
+    area.hidden = true;
+    atualizarSaldoLateral();
+  }
+
+  function cancelarLogin(id) {
+    encerrarLogin(id);
+    atualizarConexoes(instancia(id));
+  }
+
+  // Confirma o login pelo próprio site: o cookie de login existe e a página saiu da tela de login.
+  // A Twitch confirma só pelo cookie auth-token (já checado no processo principal).
+  async function vigiarLogin(id, p) {
+    const area = containerDe(id)?.querySelector('.login');
+    const wv = area?.querySelector('webview');
+    if (!wv || area.hidden) { if (vigiaLogin) clearInterval(vigiaLogin); vigiaLogin = null; return; }
+    const url = wv.getURL?.() || '';
+    if (!url || /\/login/.test(url)) return;
+    const ok = await window.projeto.logado(particao(id, p), p);
+    if (!ok) return;
+    if (p === 'kick') instancia(id).kickConfirmado = true;
+    salvar();
+    encerrarLogin(id);
+    atualizarConexoes(instancia(id));
   }
 
   // O painel de saldo fica por cima da área das lives. Enquanto o login estiver aberto, ele some,
@@ -944,41 +997,32 @@
     document.getElementById('saldo-lateral').hidden = vista !== 'lives' || logando;
   }
 
-  async function concluirLogin(id) {
-    const area = containerDe(id).querySelector('.login');
-    const p = area.dataset.plataforma;
-    area.querySelector('webview')?.remove();
-    area.hidden = true;
-    atualizarSaldoLateral();
-    if (p === 'kick') {
-      instancia(id).kickConfirmado = true;
-      salvar();
-    }
-    await atualizarConexoes();
-    if (p === 'twitch' && !instancia(id).conectadas[p]) {
-      document.getElementById('status-conexao').textContent =
-        'Não encontrei o login da ' + PLAT[p].nome + '. Tente conectar de novo.';
-    }
-  }
-
-  // Conexões da instância ativa, lendo o login real da sessão.
-  async function atualizarConexoes() {
-    const inst = ativa();
+  // Conexões de uma instância, lidas do login real da sessão. Vale para qualquer instância,
+  // não só a ativa: sem isso, uma conexão antiga salva no arquivo continuaria valendo.
+  async function atualizarConexoes(inst = ativa()) {
+    if (!inst) return;
     for (const p of ['twitch', 'kick']) {
-      // Twitch: verificada pelo cookie de login (auth-token). Kick: o cookie kick_session
-      // também existe para visitantes sem login, então a Kick só conta após confirmação.
+      // Twitch: cookie auth-token. Kick: o cookie kick_session também existe sem login, então
+      // a Kick conta só depois de o login ser visto na vigiarLogin (kickConfirmado).
       const logado = p === 'twitch'
         ? await window.projeto.logado(particao(inst.id, p), p)
-        : !!inst.kickConfirmado;
+        : !!inst.kickConfirmado && await window.projeto.logado(particao(inst.id, p), p);
       inst.conectadas[p] = logado;
-      const botao = document.getElementById('conectar-' + p);
-      botao.textContent = logado ? PLAT[p].nome + ' conectada' : 'Conectar ' + PLAT[p].nome;
-      botao.classList.toggle('conectado', logado);
-      botao.disabled = logado;
+      if (!logado) {
+        // Sem conexão, as lives dessa plataforma saem da tela.
+        for (const q of containerDe(inst.id)?.querySelectorAll(`.quadro[data-chave^="${inst.id}|${p}:"]`) ?? []) q.remove();
+      }
+      if (inst.id === ativa().id) {
+        const botao = document.getElementById('conectar-' + p);
+        botao.textContent = logado ? PLAT[p].nome + ' conectada' : 'Conectar ' + PLAT[p].nome;
+        botao.classList.toggle('conectado', logado);
+        botao.disabled = logado;
+      }
     }
     salvar();
     // Ao conectar, carrega o jogo desta instância (sincroniza as lives) e mostra as lives.
     if (temConexao(inst)) { garantirJogo(inst.id); desenharGrades(); }
+    atualizarVazio();
   }
 
   async function sair(p) {
@@ -1071,8 +1115,8 @@
       '<div class="grade-plat"><h3 class="grade-tit">Kick</h3><div class="grid-plat" data-p="kick"></div></div>' +
       '</div><div class="jogo"></div>' +
       '<div class="login" hidden><div class="barra-login"><span class="aviso"></span>' +
-      '<button class="btn">Já entrei, continuar</button></div></div>';
-    div.querySelector('.login .btn').onclick = () => concluirLogin(id);
+      '<button class="btn sec" type="button">Cancelar</button></div></div>';
+    div.querySelector('.login .btn').onclick = () => cancelarLogin(id);
     document.getElementById('area').append(div);
     // A aba PokeIdle carrega em todas as instâncias ao abrir o app, sem precisar clicar na instância.
     garantirJogo(id);
@@ -1363,7 +1407,9 @@
   garantirContainers();
   mostrarAtiva();
   // Só depois de saber quais instâncias têm lives ligadas é que as janelas são criadas.
-  carregarLivesAtivas().then(() => {
+  carregarLivesAtivas().then(async () => {
+    // Confere o login de cada instância antes de montar as lives (conexão antiga não vale).
+    await Promise.all(estado.instancias.map((i) => atualizarConexoes(i)));
     mostrarAtiva();
     desenharGrades();
     sincronizarResgates();
