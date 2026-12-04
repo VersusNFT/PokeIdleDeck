@@ -12,7 +12,7 @@
 
   // Espera o jogo acertar o estado (o nível chega antes dos stats às vezes) antes de calcular.
   const ESPERA_MS = 1200;
-  const AVISO_MS = 15000;
+  const AVISO_MS = 1000;
   const PASSO_MS = 150;
   const LIMITE_MS = 6000;
 

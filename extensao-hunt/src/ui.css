@@ -9,6 +9,8 @@ div.idiomas { position: absolute; left: 10px; bottom: 10px; }
 /* Card "Automações" recolhido: só o cabeçalho, sem a altura que o jogo reserva para o corpo. */
 html:not(.mobile) #p-auto.recolhida { height: 50px !important; }
 html.dir-min:not(.mobile) #p-auto.recolhida { height: 50px !important; padding: 4px; }
+/* Automações recolhidas (com o chat): o card Automações Extras também fica oculto. */
+#p-auto.recolhida ~ #p-auto-extras { display: none !important; }
 
 /* Automações Extras: escolha da área da farm. Fica esmaecida quando a farm automática está desligada. */
 .pih-farm-regioes { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 4px; margin: 0; }

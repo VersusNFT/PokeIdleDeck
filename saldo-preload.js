@@ -107,17 +107,24 @@ setTimeout(lerSaldo, 3000);
 
 // Canais ao vivo da tela de bônus do PokeIdle. A lista só existe com o bônus aberto,
 // então só envia quando encontra canais; ao fechar a tela, não apaga nada.
-function lerCanais() {
+// Envia sempre (mesmo lista vazia), para o app fechar as lives que saíram do ar.
+function lerCanais(plataforma) {
   if (!location.hostname.endsWith('pokeidle.io')) return;
+  const nomeDe = (a) => new URL(a.href).pathname.split('/').filter(Boolean)[0]?.toLowerCase() || null;
   const lista = [];
   for (const a of document.querySelectorAll('.tw-canal.ao-vivo, .kk-canal.ao-vivo')) {
-    const u = new URL(a.href);
-    const nome = u.pathname.split('/').filter(Boolean)[0];
-    if (!nome) continue;
-    const plataforma = u.hostname.endsWith('twitch.tv') ? 'twitch' : u.hostname.endsWith('kick.com') ? 'kick' : null;
-    if (plataforma) lista.push({ plataforma, canal: nome.toLowerCase() });
+    const nome = nomeDe(a);
+    const p = new URL(a.href).hostname.endsWith('twitch.tv') ? 'twitch' : 'kick';
+    if (nome && p === plataforma) lista.push({ canal: nome });
   }
-  if (lista.length) ipcRenderer.sendToHost('canais-ao-vivo', lista);
+  // Todas as parceiras desta plataforma (online ou não), para o painel de prioridade.
+  const parceiras = [];
+  for (const a of document.querySelectorAll('.tw-canal, .kk-canal')) {
+    const nome = nomeDe(a);
+    const p = new URL(a.href).hostname.endsWith('twitch.tv') ? 'twitch' : 'kick';
+    if (nome && p === plataforma && !parceiras.includes(nome)) parceiras.push(nome);
+  }
+  ipcRenderer.sendToHost('canais-ao-vivo', { plataforma, lista, parceiras });
 }
 // Abre a tela de bônus pelo botão "Twitch ao vivo" / "Kick ao vivo" da barra do jogo,
 // lê a lista e fecha a tela. Como a instância fica escondida na aba de Lives, isso não aparece.
@@ -131,12 +138,12 @@ function acharBotaoAoVivo(textos) {
     });
   return candidatos.sort((a, b) => a.textContent.length - b.textContent.length)[0] || null;
 }
-async function abrirBonus(textos) {
+async function abrirBonus(textos, plataforma) {
   const botao = acharBotaoAoVivo(textos);
   if (!botao) return;
   botao.click();
   await esperar(1500);
-  lerCanais();
+  lerCanais(plataforma);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await esperar(500);
 }
@@ -151,9 +158,9 @@ async function livesLigadasNestaInstancia() {
 async function sincronizarBonus(conectadas = {}) {
   if (!location.hostname.endsWith('pokeidle.io')) return;
   if (!(await livesLigadasNestaInstancia())) return;
-  if (conectadas.twitch) await abrirBonus(['twitch ao vivo', 'bônus twitch']);
+  if (conectadas.twitch) await abrirBonus(['twitch ao vivo', 'bônus twitch'], 'twitch');
   if (!(await livesLigadasNestaInstancia())) return;
-  if (conectadas.kick) await abrirBonus(['kick ao vivo', 'bônus na kick']);
+  if (conectadas.kick) await abrirBonus(['kick ao vivo', 'bônus na kick'], 'kick');
 }
 // O app decide quando ler (ao ligar Lives, ao abrir e a cada 15 min) e manda as plataformas conectadas.
 ipcRenderer.on('sincronizar-bonus', (_e, conectadas) => { void sincronizarBonus(conectadas || {}); });

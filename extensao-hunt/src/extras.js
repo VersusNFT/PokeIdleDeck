@@ -5,7 +5,6 @@
 //     dropam shiny). Uma por vez.
 //   - "Saída automática": ao entrar no Centro, compra os itens marcados e sai para a melhor hunt
 //     (se o Auto Hunt estiver ligado). Desligada, fica no Centro. Padrão: desligada.
-//   - "Lives": liga ou desliga as janelas das lives desta instância.
 //
 // Tudo fica no arquivo de configuração da instância (dados\config-<instância>.json), pela ponte
 // window.pihConfig. Cada instância tem a sua. Padrão: Auto Hunt desligado, área Todas.
@@ -73,22 +72,14 @@
           </label>
           <span class="pih-ajuda" tabindex="0" role="note" aria-label="Explicação" data-dica="Ao entrar no Centro, compra os itens marcados nas Compras Automáticas e, com o Auto Hunt ligado, sai para a melhor hunt. Desligada, fica no Centro até você sair.">i</span>
         </div>
-        <div class="pih-linha-ajuda">
-          <label class="auto-linha">
-            <input type="checkbox" id="pih-lives-ativas"> <span>Lives</span>
-          </label>
-          <span class="pih-ajuda" tabindex="0" role="note" aria-label="Explicação" data-dica="Desligada, não abre as janelas das lives desta instância e libera memória do PC. Não desconecta Twitch nem Kick: ao ligar de novo, continua logado.">i</span>
-        </div>
       </div>`;
     auto.after(card);
 
     const caixa = card.querySelector('#pih-farm-automatica');
-    const livesCaixa = card.querySelector('#pih-lives-ativas');
     const centroCaixa = card.querySelector('#pih-centro-auto');
     const aplicar = () => {
       caixa.checked = PIH.farmAutomaticaAtiva();
       centroCaixa.checked = PIH.centroAutomaticoAtivo();
-      livesCaixa.checked = cfgInst.livesAtivas === true;
       travarRegiao(card, !caixa.checked);
       marcarRegiao(card, PIH.farmRegiao());
     };
@@ -110,9 +101,6 @@
     });
     centroCaixa.addEventListener('change', () => {
       gravar({ centroAuto: centroCaixa.checked });
-    });
-    livesCaixa.addEventListener('change', () => {
-      gravar({ livesAtivas: livesCaixa.checked });
     });
 
     for (const b of card.querySelectorAll('[data-farm-regiao]')) {

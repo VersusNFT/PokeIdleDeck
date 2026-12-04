@@ -94,6 +94,7 @@ app.whenReady().then(() => {
   // Abre sempre maximizado, ocupando a tela inteira.
   win.maximize();
   janelaPrincipal = win;
+  win.on('closed', encerrarApp);
   win.loadFile(path.join(__dirname, 'index.html'));
 });
 
@@ -166,6 +167,27 @@ function arquivoDePontos(instancia) {
   if (typeof instancia !== 'string' || !/^[a-z0-9]+$/i.test(instancia)) return null;
   return path.join(PASTA_DADOS, `pontos-${instancia}.json`);
 }
+// Lista de parceiras da instância (Twitch e Kick juntos, num arquivo só), atualizada a cada checagem da tela de bônus.
+function arquivoDeParceiras(partition) {
+  if (!partition) return null;
+  const instancia = String(partition).replace(/^persist:/, '').replace(/-game$/, '') || 'principal';
+  if (!/^[a-z0-9]+$/i.test(instancia)) return null;
+  return path.join(PASTA_DADOS, `parceiras-${instancia}.json`);
+}
+ipcMain.handle('parceiras-gravar', (_e, partition, plataforma, lista) => {
+  const arquivo = arquivoDeParceiras(partition);
+  if (!arquivo || !['twitch', 'kick'].includes(plataforma)) return false;
+  const atual = lerConfigArquivo(arquivo);
+  atual[plataforma] = listaCanais(lista);
+  atual.atualizadoEm = new Date().toISOString();
+  try {
+    fs.mkdirSync(PASTA_DADOS, { recursive: true });
+    const temporario = arquivo + '.tmp';
+    fs.writeFileSync(temporario, JSON.stringify(atual, null, 2), 'utf8');
+    fs.renameSync(temporario, arquivo);
+    return true;
+  } catch { return false; }
+});
 ipcMain.handle('pontos-ler', (_e, instancia) => {
   const arquivo = arquivoDePontos(instancia);
   if (!arquivo || !fs.existsSync(arquivo)) return [];
@@ -204,7 +226,11 @@ ipcMain.handle('pih-config', (e, acao, dados) => {
 function gravarConfigInst(partition, dados) {
   const arquivo = arquivoDeConfigPorPartition(partition);
   if (!arquivo || !dados || typeof dados !== 'object') return false;
-  const campos = ['livesAtivas', 'farmAutomatica', 'farmRegiao', 'resgates', 'centroAuto'];
+  const campos = ['livesAtivas', 'farmAutomatica', 'farmRegiao', 'resgates', 'centroAuto', 'limites', 'prioridades'];
+  // Prioridades: lista ordenada de canais por plataforma (strings curtas, sem duplicar).
+  const listaCanais = (v) => (Array.isArray(v) ? [...new Set(v.filter((c) => typeof c === 'string' && /^[a-z0-9_-]{1,40}$/.test(c)))] : []);
+  // Limite de lives abertas por plataforma: inteiro >= 0, ou null (sem limite).
+  const limiteValido = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
   try {
     fs.mkdirSync(PASTA_DADOS, { recursive: true });
     const atual = lerConfigArquivo(arquivo);
@@ -212,6 +238,8 @@ function gravarConfigInst(partition, dados) {
       if (!(k in dados)) continue;
       if (k === 'farmRegiao') atual[k] = dados[k] === 'outland' ? 'outland' : 'todas';
       else if (k === 'resgates') atual[k] = dados[k] && typeof dados[k] === 'object' ? dados[k] : {};
+      else if (k === 'limites') atual[k] = { twitch: limiteValido(dados[k]?.twitch), kick: limiteValido(dados[k]?.kick) };
+      else if (k === 'prioridades') atual[k] = { twitch: listaCanais(dados[k]?.twitch), kick: listaCanais(dados[k]?.kick) };
       else atual[k] = !!dados[k];
     }
     fs.writeFileSync(arquivo, JSON.stringify(atual, null, 2), 'utf8');
@@ -848,4 +876,10 @@ ipcMain.handle('limpar', async (_e, partition) => {
   return true;
 });
 
-app.on('window-all-closed', () => app.quit());
+// Fechar a janela principal encerra tudo na hora: janelas auxiliares presas não seguram o processo
+// (com elas vivas, o trava de instância única impede de reabrir).
+function encerrarApp() {
+  for (const w of BrowserWindow.getAllWindows()) { try { w.destroy(); } catch { /* já fechada */ } }
+  app.exit(0);
+}
+app.on('window-all-closed', encerrarApp);

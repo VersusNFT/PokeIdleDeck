@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('projeto', {
   preCarregarPremios: (itens) => ipcRenderer.invoke('pre-carregar-premios', itens),
   definirResgates: (itens) => ipcRenderer.invoke('definir-resgates', itens),
   listarHistoricoResgates: () => ipcRenderer.invoke('listar-historico-resgates'),
+  gravarParceiras: (partition, plataforma, lista) => ipcRenderer.invoke('parceiras-gravar', partition, plataforma, lista),
   lerPontos: (instancia) => ipcRenderer.invoke('pontos-ler', instancia),
   gravarPontos: (instancia, lista) => ipcRenderer.invoke('pontos-gravar', instancia, lista),
   apagarPontos: (instancia) => ipcRenderer.invoke('pontos-apagar', instancia),

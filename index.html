@@ -6,7 +6,7 @@
 <title>PokeIdleDeck</title>
 <style>
   /* Paleta do PokeIdle (estilo.css do jogo). */
-  :root {
+  [data-tema="pokeidle"] {
     --madeira: #bd6951;
     --madeira-esc: #914850;
     --madeira-linha: #480e1e;
@@ -23,6 +23,14 @@
     --vermelho: #d8574a;
     --xadrez-esc: #3357e3;
     --xadrez-clr: #587aff;
+    --escuro: #2a1420;
+    --borda: #480e1e;
+    --borda-forte: #5c3948;
+    --superficie: #462b39;
+    --texto-2: #f5cdb9;
+    --fundo-1: #3357e3;
+    --fundo-2: #587aff;
+    --fundo-base: #3357e3;
   }
 
   @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("https://pokeidle.io/fontes/barlow-400-latin.woff2") format("woff2"); }
@@ -54,11 +62,28 @@
   .apoio-dev { margin-top: auto; width: 100%; }
   #apoio-modal { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
   #apoio-modal[hidden] { display: none !important; }
-  .apoio-caixa { width: min(1100px, 95vw); height: 94vh; display: flex; flex-direction: column; background: #3a1426; border: 2px solid #ffd96b; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .apoio-caixa { width: 360px; max-width: 95vw; height: auto; max-height: 94vh; display: flex; flex-direction: column; background: #77524a; border: 2px solid #ffd96b; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
   .apoio-topo { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: linear-gradient(180deg, var(--madeira), var(--madeira-esc)); border-bottom: 2px solid var(--madeira-linha); color: #ffd96b; font: 700 15px Barlow, sans-serif; }
   .apoio-topo button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #914850; color: #fff; font-size: 18px; cursor: pointer; }
   .apoio-corpo { flex: 1; position: relative; min-height: 0; }
-  .apoio-corpo webview { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .apoio-corpo { padding: 16px 20px; overflow-y: auto; color: #fff; font: 14px Barlow, sans-serif; }
+  .apoio-op { margin-bottom: 18px; }
+  .apoio-op b { color: #ffd96b; font-size: 16px; }
+  .apoio-rotulo { display: block; color: #ffd96b; font-weight: 700; font-size: 11px; letter-spacing: .6px; text-transform: uppercase; margin-bottom: 6px; }
+  .apoio-instrucao { margin: 0 0 10px; }
+  .apoio-dica { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.2); border-left: 3px solid #ffd96b; font-size: 12px; line-height: 1.45; }
+  .apoio-codigo { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .apoio-codigo code { font: 700 20px monospace; letter-spacing: 2px; background: var(--escuro); border: 1px solid var(--borda-forte); color: var(--creme); padding: 6px 12px; border-radius: 6px; }
+  .apoio-abas { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 2px solid var(--madeira-linha); }
+  .apoio-abas button { flex: 1; }
+  .apoio-abas button.on { background: #ffd96b; color: #3a1426; }
+  .apoio-pix { margin-top: 6px; flex: 1; min-height: 0; position: relative; }
+  /* Aba Pix: o pop-up ocupa a altura da tela e a página do LivePix cabe nela, sem rolagem externa. */
+  .apoio-caixa.pix-ativo { height: 760px; max-height: 94vh; }
+  .apoio-caixa.pix-ativo .apoio-corpo { flex: 1; min-height: 0; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .apoio-pix-painel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px; }
+  .apoio-pix-painel[hidden], .apoio-op[hidden] { display: none; }
+  .apoio-pix webview { position: absolute; inset: 0; width: 100%; height: 100%; }
   .cabecalho-lateral { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #alternar-barra { width: 32px; height: 32px; font-size: 18px; }
   #barra-lateral.recolhida { width: 62px; padding: 10px 6px; overflow-x: hidden; }
@@ -147,10 +172,46 @@
   #barra-lateral.recolhida .barra-vista .btn::after { content: attr(data-curto); font-size: 15px; }
   #barra-lateral.recolhida .apoio-dev { width: 100%; height: 40px; padding: 0; font-size: 0; }
   #barra-lateral.recolhida .apoio-dev::after { content: attr(data-curto); font-size: 15px; }
-  #painel-conexoes[hidden] { display: none; }
-  #ver-lives[hidden] { display: none !important; }
+  #config-modal { position: fixed; inset: 0; z-index: 8900; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
+  #config-modal[hidden] { display: none !important; }
+  .config-caixa { width: 760px; max-width: 94vw; height: 720px; max-height: 90vh; display: flex; flex-direction: column; box-sizing: border-box; }
+  .config-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .config-topo b { font-size: 16px; }
+  .config-abas { display: flex; gap: 6px; margin-bottom: 10px; }
+  .config-abas .btn.on { background: var(--madeira-linha); }
+  .config-corpo { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .config-corpo > div[hidden] { display: none; }
+  #abrir-config { width: 100%; margin-top: 8px; }
+  /* Menu recolhido: as instâncias aparecem como quadrados numerados (a ativa destacada); clique troca de instância. */
+  .lista-mini { display: none; }
+  #barra-lateral.recolhida .lista-mini { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .inst-mini { width: 44px; height: 44px; padding: 0; border-radius: 10px; border: 1px solid var(--borda-forte); background: var(--superficie); color: var(--texto-2); font: 700 15px "Segoe UI", sans-serif; cursor: pointer; }
+  .inst-mini:hover { color: var(--creme); }
+  .inst-mini.ativo { background: rgba(242, 184, 75, .14); border-color: #f2b84b; color: var(--creme); }
+  #barra-lateral.recolhida #abrir-config { height: 40px; padding: 0; font-size: 0; }
+  #barra-lateral.recolhida #abrir-config::after { content: attr(data-curto); font-size: 15px; }
+  .prio-linha input[type="checkbox"] { width: auto; flex: 0 0 auto; padding: 0; margin: 0; border: 0; background: none; }
+  .limite-nota { margin: 2px 0 8px; font-size: 12px; opacity: .85; }
+  .prio-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .prio-colunas .prio-lista { margin-bottom: 0; }
+  .prio-lista { margin-bottom: 8px; max-height: 460px; overflow-y: auto; }
+  .prio-linha { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 13px; }
+  .prio-linha span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prio-linha button { padding: 0 6px; height: 22px; font-size: 11px; }
+  .limite-bloco { margin: 0 0 10px; }
+  .limite-cab { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .limite-bloco input[type="range"] { width: 100%; margin: 0; }
+  .limite-escala { position: relative; height: 16px; font-size: 10px; opacity: .6; }
+  .limite-escala span { position: absolute; top: 0; transform: translateX(-50%); }
+  .limite-escala span.maior { opacity: 1; font-weight: 700; }
+  /* Botão Lives oculto: some, mas o espaço fica reservado (as instâncias não sobem nem descem). */
+  #ver-lives[hidden] { visibility: hidden !important; pointer-events: none; }
   #corpo { flex: 1; display: flex; min-height: 0; position: relative; }
   #area { flex: 1; position: relative; min-width: 0; }
+  /* Altura da cadeia inteira: a grade de "Todas" precisa ocupar a janela toda, com o menu recolhido ou não. */
+  main { height: 100%; min-height: 0; }
+  #corpo { height: auto; }
+  #area { align-self: stretch; height: auto; min-height: 0; }
   #alternar-miniaturas {
     position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; z-index: 10;
     padding: 2px 12px; font-size: 14px; line-height: 1; opacity: .92;
@@ -162,6 +223,7 @@
   #guia webview { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* Centro da tela de Lives (entre os cards da Twitch e da Kick): duas colunas, uma por plataforma.
      Cada coluna tem saldo, histórico de resgates e histórico de pontos; cada bloco rola. */
+  #saldo-lateral .painel h2 { text-align: center; }
   #saldo-lateral {
     position: absolute; top: 12px; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 5;
     width: 560px; flex: none; overflow: hidden; padding: 0; margin: 0;
@@ -197,16 +259,19 @@
   #area.com-mini .inst.miniatura::before { content: attr(data-nome); position: absolute; top: 4px; left: 6px; z-index: 7; padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; font: 700 12px Barlow, sans-serif; pointer-events: none; }
   /* Modo "Todas": todas as instâncias lado a lado, cada uma com o nome no canto. */
   /* A grade de "Todas" é montada por organizarTodas() (colunas, linhas e posição de cada preview). */
-  #area.todas { display: grid; gap: 4px; overflow: hidden; }
+  #area.todas { display: grid; gap: 0; overflow: hidden; }
   #area.todas .inst, #area.todas .inst:not(.ativa) { position: relative; left: auto; right: auto; inset: auto; width: auto; height: auto; min-height: 0; min-width: 0; display: block; }
   /* Preview: a página do jogo continua com o tamanho de uma janela de desktop (1280x800), para o layout e a
      automação serem os mesmos de quando a instância está em foco. Só a imagem é reduzida (scale). */
   #area.todas .inst { overflow: hidden; }
-  #area.todas .inst .jogo { left: 0; top: 0; right: auto; bottom: auto; width: 1280px; height: 800px; transform: scale(var(--s, .3)); transform-origin: 0 0; }
+  /* Divisória por cima do jogo (a sombra interna ficaria escondida atrás da página do jogo). */
+  #area.todas .inst::after { content: ''; position: absolute; inset: 0; z-index: 6; border: 2px solid var(--madeira-linha); pointer-events: none; }
+  /* O jogo inteiro aparece (escala "caber") e fica centralizado no quadro; sem cortes. */
+  #area.todas .inst .jogo { left: calc(50% - 640px * var(--s, .3)); top: calc(50% - 400px * var(--s, .3)); right: auto; bottom: auto; width: 1280px; height: 800px; transform: scale(var(--s, .3)); transform-origin: 0 0; }
   /* A grade (quadros das lives) segue renderizada, só fora da área visível: display:none deixaria as lives paradas. */
   #area.todas .inst .grade { left: -20000px; right: auto; top: 0; width: 100%; height: 100%; }
   #area.todas .inst .jogo { display: block; }
-  #area.todas .inst::before { content: attr(data-nome); position: absolute; top: 4px; left: 6px; z-index: 5; padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; font: 700 12px Barlow, sans-serif; pointer-events: none; }
+  #area.todas .inst::before { content: none; }
 
   /* Lives: Twitch à esquerda, Kick à direita; a coluna do meio (560px) fica para o saldo e os históricos. */
   .grade {
@@ -231,18 +296,18 @@
 
   .quadro {
     position: relative; aspect-ratio: 16 / 9; overflow: hidden;
-    background: #000; border-radius: 8px;
+    background: #fff; border-radius: 8px;
     border: 3px solid var(--madeira-linha);
     box-shadow: 0 4px 0 var(--madeira-linha);
   }
-  .veu { position: absolute; inset: 0; z-index: 1; background: #000; pointer-events: none; }
+  .veu { position: absolute; inset: 0; z-index: 1; background: #fff; pointer-events: none; }
   .rotulo-link { pointer-events: auto; cursor: pointer; }
   .rotulo-link:hover { border-color: var(--ouro); }
   .rotulo {
     position: absolute; left: 6px; bottom: 6px; z-index: 2; pointer-events: none;
     display: flex; align-items: center; gap: 4px;
-    font: 600 12px Barlow, sans-serif; color: var(--creme);
-    background: rgba(51, 32, 43, .9); border: 1px solid var(--madeira-linha);
+    font: 600 12px Barlow, sans-serif; color: #fff;
+    background: #222226; border: 1px solid var(--madeira-linha);
     padding: 2px 7px; border-radius: 5px;
   }
   .fechar {
@@ -256,18 +321,19 @@
   .controles-resgate select, .controles-resgate button {
     font: 600 11px Barlow, sans-serif; padding: 2px 3px; min-width: 0;
     border-radius: 4px; border: 1px solid var(--madeira-linha);
-    background: rgba(51, 32, 43, .95); color: var(--creme);
+    background: #fff; color: #18181b;
   }
+  .rotulo svg[aria-label="Twitch"] path { fill: #fff; }
   .controles-resgate select { flex: 1; }
   .msg-live {
     position: absolute; left: 6px; right: 6px; bottom: 30px; z-index: 2; pointer-events: none;
-    font: 600 11px Barlow, sans-serif; color: var(--creme);
-    background: rgba(51, 32, 43, .9); padding: 2px 6px; border-radius: 4px;
+    font: 600 11px Barlow, sans-serif; color: #18181b;
+    background: #fff; padding: 2px 6px; border-radius: 4px;
   }
   .msg-live:empty { display: none; }
   .premios {
     position: absolute; inset: 34px 6px 34px 6px; z-index: 5; overflow: auto;
-    background: rgba(30, 18, 25, .96); border: 1px solid var(--madeira-linha); border-radius: 6px;
+    background: rgba(28, 28, 31, .96); border: 1px solid var(--madeira-linha); border-radius: 6px;
     padding: 6px; font: 600 12px Barlow, sans-serif; color: var(--creme);
   }
   .premios[hidden] { display: none; }
@@ -301,56 +367,513 @@
   }
   .barra-login .aviso { flex: 1; color: var(--creme); }
   .login webview { flex: 1; }
+
+  /* ===== Redesign (proposta aprovada): só visual; IDs, classes e comportamento não mudam. ===== */
+  :root:not([data-tema]), [data-tema="dark"] {
+    --madeira: #1f1f22;
+    --madeira-esc: #18181b;
+    --madeira-linha: #2e2e33;
+    --creme: #f2f2f4;
+    --creme-dim: #a1a1aa;
+    --vao: #232326;
+    --vao2: #2b2b30;
+    --vao-luz: #35353c;
+    --barra-vazia: #161618;
+    --ouro: #f2b84b;
+    --ouro-luz: #ffdf8a;
+    --ouro-esc: #8a5a14;
+    --verde: #6fd08a;
+    --vermelho: #e0584b;
+    --xadrez-esc: #1a1a1d;
+    --xadrez-clr: #202024;
+    --escuro: #18181b;
+    --borda: #2e2e33;
+    --borda-forte: #35353c;
+    --superficie: #2b2b30;
+    --texto-2: #d4d4d8;
+    --fundo-1: #1a1a1d;
+    --fundo-2: #202024;
+    --fundo-base: #121214;
+  }
+  [data-tema="light"] {
+    --madeira: #f2f2f5;
+    --madeira-esc: #e4e4ea;
+    --madeira-linha: #d4d4da;
+    --creme: #18181b;
+    --creme-dim: #52525b;
+    --vao: #ffffff;
+    --vao2: #f0f0f4;
+    --vao-luz: #e2e2e8;
+    --barra-vazia: #ececf1;
+    --ouro: #d99a1e;
+    --ouro-luz: #f5c56a;
+    --ouro-esc: #7a5410;
+    --verde: #2f9e5a;
+    --vermelho: #d13b2f;
+    --xadrez-esc: #e9e9ee;
+    --xadrez-clr: #f6f6f9;
+    --escuro: #18181b;
+    --borda: #d4d4da;
+    --borda-forte: #c4c4cc;
+    --superficie: #ffffff;
+    --texto-2: #3f3f46;
+    --fundo-1: #e9e9ee;
+    --fundo-2: #f6f6f9;
+    --fundo-base: #eeeef2;
+  }
+  body {
+    font: 400 14px "Segoe UI", Tahoma, Verdana, sans-serif;
+    background-color: var(--fundo-base);
+    background-image: repeating-conic-gradient(var(--fundo-1) 0 25%, var(--fundo-2) 0 50%);
+    background-size: 40px 40px;
+  }
+  aside {
+    background: var(--madeira);
+    border-right: 1px solid var(--madeira-linha);
+    box-shadow: none;
+    padding: 16px 14px;
+    gap: 14px;
+  }
+  .titulo {
+    font: 700 20px Bahnschrift, "Segoe UI", sans-serif;
+    letter-spacing: .3px;
+    color: var(--creme);
+    text-shadow: none;
+  }
+  h2 {
+    font: 600 11px "Segoe UI", sans-serif;
+    letter-spacing: 1.6px;
+    color: var(--creme-dim);
+  }
+  .painel, .config-caixa {
+    background: var(--vao2);
+    border: 1px solid var(--madeira-linha);
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  .btn {
+    border-radius: 9px;
+    font: 600 13px "Segoe UI", sans-serif;
+    color: #2a1420;
+    border: 0;
+    background: var(--ouro);
+    box-shadow: none;
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:active { transform: translateY(1px); }
+  .btn.sec {
+    color: var(--creme);
+    border: 1px solid var(--madeira-linha);
+    background: var(--vao);
+    box-shadow: none;
+  }
+  .btn.sec:hover { background: var(--vao2); }
+  .btn.conectado { color: #0f2a17; background: #6fd08a; border: 0; box-shadow: none; }
+  .btn.ativo { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .inst-linha .btn.sec.ativo, .instancias .btn.ativo {
+    background: rgba(242, 184, 75, .14);
+    border-color: var(--ouro);
+    color: var(--creme);
+  }
+  .barra-vista .btn.sec.ativo { background: var(--creme); color: #2a1420; border-color: var(--creme); }
+  input, select {
+    border-radius: 8px;
+    border: 1px solid var(--madeira-linha);
+    background: var(--barra-vazia);
+    font: 400 13px "Segoe UI", sans-serif;
+  }
+  li { border-radius: 10px; border: 1px solid var(--madeira-linha); background: var(--barra-vazia); }
+  li b { font: 700 15px Bahnschrift, "Segoe UI", sans-serif; color: var(--creme); }
+  /* Pop-up de configurações: fundo desfocado, cabeçalho limpo e abas com destaque dourado. */
+  #config-modal, #apoio-modal, #popup-premios {
+    background: rgba(0, 0, 0, .6);
+    backdrop-filter: blur(3px);
+  }
+  .config-caixa { border-radius: 18px; padding: 0; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+  .config-topo { padding: 18px 22px; margin: 0; border-bottom: 1px solid var(--madeira-linha); }
+  .config-topo b { font: 700 19px Bahnschrift, "Segoe UI", sans-serif; color: var(--creme); }
+  .config-abas { padding: 12px 22px 0; margin: 0; gap: 6px; border-bottom: 1px solid var(--madeira-linha); }
+  .config-abas .btn { border-radius: 9px 9px 0 0; border: 0; background: none; color: var(--creme-dim); box-shadow: none; }
+  .config-abas .btn.on { background: var(--vao); color: var(--ouro-luz); box-shadow: inset 0 -2px 0 var(--ouro); }
+  .config-corpo { padding: 20px 22px; background: var(--vao); }
+  .apoio-caixa { border-radius: 16px; background: var(--vao2); border: 1px solid var(--madeira-linha); }
+  .apoio-topo { background: var(--vao); color: var(--creme); border-bottom: 1px solid var(--madeira-linha); font: 700 15px Bahnschrift, "Segoe UI", sans-serif; }
+  #barra-lateral.recolhida { width: 66px; }
+  .marca-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .marca-titulo img { width: 30px; height: 30px; flex: none; }
+  /* Barra única: recolhida mostra só a logo (e o botão de expandir) no topo; expandida mostra logo + nome. */
+  #barra-lateral.recolhida .cabecalho-lateral { flex-direction: column; gap: 8px; }
+  #barra-lateral.recolhida .marca-titulo { justify-content: center; }
+  #barra-lateral .vistas { display: flex; flex-direction: column; gap: 4px; }
+  #barra-lateral .vista-btn {
+    width: 100%; height: 42px; padding: 0 12px; display: flex; align-items: center; justify-content: flex-start; gap: 12px;
+    font: 600 14px "Segoe UI", sans-serif; color: var(--creme-dim);
+    border: 1px solid transparent; border-radius: 10px; background: transparent; cursor: pointer;
+  }
+  #barra-lateral .vista-btn:hover { background: var(--vao2); color: var(--creme); }
+  #barra-lateral .vista-btn.ativo { background: var(--creme); color: var(--escuro); }
+  #barra-lateral:has(#ver-todas.ativo) #ver-jogo.ativo { background: transparent; color: var(--creme-dim); }
+  #barra-lateral.recolhida .vistas { align-items: center; }
+  #barra-lateral.recolhida .vista-btn { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  /* Coração amarelo no botão de apoio; no recolhido só o coração aparece. */
+  #apoiar-dev { color: #f2b84b; }
+  #apoiar-dev .coracao { width: 18px; height: 18px; flex: none; fill: #f2b84b; margin-right: 8px; vertical-align: -3px; }
+  #barra-lateral.recolhida #apoiar-dev::after { content: none; }
+  #barra-lateral.recolhida #apoiar-dev .coracao { margin: 0; }
+  #barra-lateral.recolhida #apoiar-dev { display: flex; align-items: center; justify-content: center; }
+  /* Botão de ocultar/expandir: centralizado verticalmente, sobre a linha entre o menu e a área principal. */
+  main { position: relative; }
+  /* Botão de recolher: amarelo, com a seta escura. */
+  #alternar-barra { background: var(--ouro); border-color: var(--ouro-esc); color: var(--escuro); }
+  #alternar-barra:hover { background: var(--ouro-luz); }
+  #alternar-barra {
+    position: absolute; left: -13px; top: calc(50% + 22px); transform: translateY(-50%); z-index: 30;
+    width: 26px; height: 26px; padding: 0; border-radius: 50%;
+    display: grid; place-items: center; font-size: 16px; line-height: 1;
+  }
+  /* Ícone de ocultar/expandir: seta do arquivo enviado (o texto ‹ / › fica escondido; no recolhido a seta gira). */
+  #alternar-barra { font-size: 0 !important; color: transparent !important; }
+  #alternar-barra::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; background: var(--escuro); -webkit-mask: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABoklEQVR42u2bu0oDQRhGz65J9DUsbC0ELcx7CGqhT2Dhi1iIlbWVIGJA7YI2PosQCdh4STZr4T8wLkF3TYrMzDewzMJe2HN25l/Y4YPFb7n1LeAEGABvwCOw4R2LsuVABrSBK6CsbANg285dihm+Z8AjYGL7Y+tfgW5ltEQFf2Ogn1NGQGH9EFiza/JU4MvKsfMY6kFTeDcVCuDJ7pGlBO/qQglchlwM/ws/8epAN1QB84A/CPUrMA/4w1CLn+AFL3jBC17wghe84AUveMELXvCCF7zgQ2lZ6vC5wV+nBu8/9JHBfNSEn8QA7/927tsbHdcQUADvwM4iwuczTIWmbRT60pX/9o4bTgG3v2/Xt0MV4IpgB7jl59pc3SIYhYQMWAHuU5XgaseyJEiCJEiCJEjCXCXsSYIkSIIkSIIkSIIkSIIkSIIkNJDQSlnCbuihqVklFMBWqhLcORexhKaaSnChqYdYsoNNJbjV6bOYYrS+hLtfJIy9CO0qkQQn/xoJ1ejsMIYCWEdCb8oIeAY2iTQ8XZXQAU6BF77j831gfdZ5/wXU2S8gJC7dugAAAABJRU5ErkJggg==") center / contain no-repeat; mask: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABoklEQVR42u2bu0oDQRhGz65J9DUsbC0ELcx7CGqhT2Dhi1iIlbWVIGJA7YI2PosQCdh4STZr4T8wLkF3TYrMzDewzMJe2HN25l/Y4YPFb7n1LeAEGABvwCOw4R2LsuVABrSBK6CsbANg285dihm+Z8AjYGL7Y+tfgW5ltEQFf2Ogn1NGQGH9EFiza/JU4MvKsfMY6kFTeDcVCuDJ7pGlBO/qQglchlwM/ws/8epAN1QB84A/CPUrMA/4w1CLn+AFL3jBC17wghe84AUveMELXvCCF7zgQ2lZ6vC5wV+nBu8/9JHBfNSEn8QA7/927tsbHdcQUADvwM4iwuczTIWmbRT60pX/9o4bTgG3v2/Xt0MV4IpgB7jl59pc3SIYhYQMWAHuU5XgaseyJEiCJEiCJEjCXCXsSYIkSIIkSIIkSIIkSIIkSIIkNJDQSlnCbuihqVklFMBWqhLcORexhKaaSnChqYdYsoNNJbjV6bOYYrS+hLtfJIy9CO0qkQQn/xoJ1ejsMIYCWEdCb8oIeAY2iTQ8XZXQAU6BF77j831gfdZ5/wXU2S8gJC7dugAAAABJRU5ErkJggg==") center / contain no-repeat; }
+  #barra-lateral.recolhida ~ main #alternar-barra::before { transform: translate(-50%, -50%) rotate(180deg); }
+  /* Light: contraste reforçado em Remover e Apoie o dev. */
+  [data-tema="light"] #remover-instancia { color: #b42318; }
+  [data-tema="light"] #apoiar-dev { color: #8a5a00; }
+  [data-tema="light"] #apoiar-dev .coracao { fill: #c98a12; }
+  /* PokeIdle: item selecionado em #30212b com texto branco; os demais com fundo #30212b a 38%. */
+  [data-tema="pokeidle"] #barra-lateral .vista-btn.ativo { background: #30212b; color: #ffffff; box-shadow: inset 3px 0 0 var(--ouro); }
+  [data-tema="pokeidle"] #barra-lateral .vista-btn { color: #ffffff; background: rgba(48, 33, 43, .38); }
+  /* Light: Configurações (Lives abertas) com contraste reforçado. */
+  [data-tema="light"] .limite-cab span:last-child, [data-tema="light"] #limite-twitch-valor, [data-tema="light"] #limite-kick-valor { color: #8a5a00; }
+  [data-tema="light"] input[type="range"] { accent-color: #8a5a00; }
+  [data-tema="light"] .limite-bloco { border: 1px solid #c4c4cc; }
+  /* Light: menu lateral com a tela selecionada em dourado forte e as demais em cartões brancos. */
+  [data-tema="light"] #barra-lateral .vista-btn { background: #ffffff; border: 1px solid #c4c4cc; color: #18181b; }
+  [data-tema="light"] #barra-lateral .vista-btn:hover { background: #f0f0f4; }
+  [data-tema="light"] #barra-lateral .vista-btn.ativo { background: #d99a1e; border-color: #d99a1e; color: #18181b; box-shadow: none; font-weight: 700; }
+  /* Tema Light: ícones do Guide e de recarregar em preto total (o selo LIVE fica como está). */
+  [data-tema="light"] #barra-lateral #ver-guia::before { filter: brightness(0); }
+  [data-tema="light"] #barra-lateral .inst-linha > .icone-btn::before { background: #000; }
+  /* Light: botão Única/Todas com fundo branco, borda cinza clara e texto legível. */
+  [data-tema="light"] .seg-modo { background: #ffffff; border-color: #d4d4da; }
+  [data-tema="light"] .seg-modo button { color: #52525b; }
+  /* Light: conexões legíveis (chips verdes escuros) e aba selecionada em dourado escuro. */
+  [data-tema="light"] .btn.conectado { color: #14532d; background: rgba(47, 158, 90, .16); border-color: rgba(47, 158, 90, .55); }
+  [data-tema="light"] .config-abas .btn.on, [data-tema="light"] #barra-lateral .config-abas .btn.on { color: #8a5a00; }
+  /* Lives desta instância: interruptor no topo; sem lives ligadas, Twitch/Kick, Lives abertas e Prioridades ficam bloqueados. */
+  .lives-linha { justify-content: space-between; align-items: center; cursor: pointer; }
+  .lives-rotulo { font-weight: 600; }
+  .lives-estado { color: var(--creme-dim); font-size: 12px; margin-left: auto; margin-right: 10px; }
+  .lives-sw { width: 44px; height: 24px; border-radius: 12px; position: relative; background: var(--vao-luz); flex: none; }
+  .lives-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--creme); }
+  .lives-sw.on { background: var(--ouro); }
+  .lives-sw.on::after { left: 23px; background: var(--escuro); }
+  #config-modal[data-lives="off"] [data-config-painel="conexoes"] .linha:not(.lives-linha),
+  #config-modal[data-lives="off"] [data-config-painel="limites"],
+  #config-modal[data-lives="off"] [data-config-painel="prioridades"],
+  #config-modal[data-lives="off"] [data-config-aba="limites"],
+  #config-modal[data-lives="off"] [data-config-aba="prioridades"] { opacity: .4; pointer-events: none; }
+  /* Tema do app (Configurações > Tema): só cores. */
+  .tema-opcoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .tema-op { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; border: 2px solid var(--borda); background: var(--superficie); color: var(--creme); cursor: pointer; text-align: left; font: 600 13px "Segoe UI", sans-serif; }
+  .tema-op small { color: var(--creme-dim); font-weight: 400; font-size: 11px; }
+  .tema-amostra { display: block; height: 64px; border-radius: 8px; }
+  .tema-op.on { border-color: var(--ouro); }
+  /* Barra de modo no topo do jogo: Única / Todas (o botão Todas do menu fica oculto e continua sendo o que o script usa). */
+  #ver-todas { display: none !important; }
+  /* Faixa preta de ponta a ponta no topo da área dos jogos, com o toggle centralizado. */
+  .modo-bar { position: relative; flex: none; width: 100%; height: 44px; z-index: 20; display: flex; align-items: center; justify-content: center; background: var(--madeira); border-bottom: 1px solid var(--fundo-1); }
+  .modo-bar[hidden] { display: none; }
+  .seg-modo { display: inline-flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--escuro); border: 1px solid var(--borda); }
+  .seg-modo button {
+    padding: 7px 18px; border-radius: 9px; border: 0; background: transparent;
+    color: var(--creme-dim); font: 600 13px "Segoe UI", sans-serif; cursor: pointer;
+  }
+  .seg-modo button:hover { color: var(--creme); }
+  .seg-modo button.on { background: var(--ouro); color: var(--escuro); }
+  /* Item selecionado do menu (Pokeidle, Lives, Guide, Todas): mesmo estilo da instância selecionada (fundo dourado escuro + barra dourada). */
+  #barra-lateral .vista-btn.ativo {
+    background: rgba(242, 184, 75, .14);
+    color: var(--creme);
+    box-shadow: inset 3px 0 0 var(--ouro);
+  }
+  #barra-lateral:has(#ver-todas.ativo) #ver-jogo.ativo {
+    background: transparent; color: var(--creme-dim); box-shadow: none;
+  }
+  /* Instâncias (opção A): cartões com ⟳ por linha; "+ Nova instância" em destaque e Renomear/Remover embaixo. */
+  .painel .linha { flex-wrap: wrap; }
+  #nova-instancia { flex: 0 0 100%; height: 38px; font-weight: 700; }
+  #renomear-instancia, #remover-instancia { flex: 1; width: auto; height: 38px; padding: 9px 10px; line-height: 1.2; font-size: 13px; }
+  #remover-instancia { color: #f0a39b; }
+  /* Painel de instâncias mais estreito, com folga da borda do menu; as linhas cabem dentro dele. */
+  #barra-lateral > .painel { margin: 0 12px; padding: 12px; min-width: 0; }
+  /* Menu, Configurações e Apoie o dev: mesma largura do cartão de instâncias (mesma margem de 12px). */
+  #barra-lateral .vistas { margin: 0 12px; }
+  #barra-lateral #abrir-config { width: auto; margin: 8px 12px 0; }
+  #barra-lateral .apoio-dev { width: auto; margin-left: 12px; margin-right: 12px; }
+  #barra-lateral.recolhida .vistas, #barra-lateral.recolhida #abrir-config, #barra-lateral.recolhida .apoio-dev { margin-left: 0; margin-right: 0; }
+  #barra-lateral.recolhida .apoio-dev { width: 100%; }
+  #barra-lateral .instancias, #barra-lateral .inst-linha { min-width: 0; }
+  #barra-lateral .inst-linha > .btn { min-width: 0; flex: 1 1 auto; }
+  #barra-lateral .inst-linha > .icone-btn { flex: 0 0 30px; width: 30px; }
+  /* Recarregar da instância: seta circular estilo Chrome (opção 1), no lugar do ⟳ de texto. */
+  #barra-lateral .inst-linha > .icone-btn { font-size: 0; position: relative; }
+  #barra-lateral .inst-linha > .icone-btn::before {
+    content: ""; width: 17px; height: 17px; background: var(--texto-2);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 12a8 8 0 1 1-2.35-5.65' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M20 4v4.5h-4.5' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 12a8 8 0 1 1-2.35-5.65' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M20 4v4.5h-4.5' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  /* Instância selecionada: só o fundo amarelo leve (igual ao item selecionado do menu), sem borda nem contorno. */
+  #barra-lateral .instancias .btn.ativo, #barra-lateral .inst-linha .btn.ativo {
+    background: rgba(242, 184, 75, .14);
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    color: var(--creme);
+  }
+  /* Ícone do Lives: selo "LIVE" recortado (embutido, 64x22), no lugar da máscara do globo. */
+  #barra-lateral #ver-lives::before {
+    -webkit-mask: none; mask: none;
+    width: 36px; height: 12px;
+    background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAWCAYAAABwvpo0AAAFeUlEQVR42uWY36tc1RXHP2ufM+fMnLk3udr6C2P0hvqroSHEhDQmRqMGWxXaig8KioK0FV+KWARFmweRlFoofRAUX/wL9EVEhMSQayTRmpuGRGNFvfXGX9GYO3Pv/Dpz9l592DPeMTPnZpJeSyEbNjOHs/c6a33XWt+91pb0l3fVOItHGBiTnNUAONXFlSjif4eRe/LaYffm7Vto5MgMFx3SLPMfM8bPvOGcnyIQBGAdaM/zQoZkmf/fXdd9zkcMwuB/AIAqunQJRAWkVodma7B3VKFURMsJtNtIZRZdMgJxBGkbmZ3L31cI0XPHAEGqVUDQc8/x7wZ5WQCnXuaA9+FQYdpVxrmF16Up6UP3Y3++jui5Fym8/Ko3zPbsCwxSnaO9dTPpQw8QvHuA4qNPYTesI33kQWR2jviJPyP/PuoB6Srd2Zf+7l7ad9xG8NEnxA//Cbfqp7S2/dGDXQgHAFZAvvmW4iPboN7wUdMDhFnQeGMgy5C5GtTqw+VbFHnFwzA/l1X9+ziCQgEtxgT7DyJffY278AKyLRuRNAUjPeC2cef/GHvDtVAsEuybRE5U0CiCUhHiCKk3kFq9f9YbZ8ABIkitjjvvR9jLx5Fminn/X9BKv++ZQcblheOgddZBIUROVAh3vkk6fin2uvXoS69Cve49ZgRpNMluvQl30QWYY8cIdu2BUhGxFgVMZZbiY0/P7+n9vnNeb2P69ArzPC+1OtmWjaQP3gdjS0DBfPgx0TPPIp9/6T2dZ+QwrPxdenkFtRQT7N6L/PoXuGUXYzesJXzldXTJKFiLJgl2y0YQg9k3iTn6Bdp1hIj/rVRhrnYSAAphIZcEzUClWi3c+HLSh38PoyNQa0C9jl15Fekfftthd11U8iSOMNNHCfZNgjFkN21C4xhQpNHErl6Ju/InSL1OuGMCPdnLQYAuX4aOX4Je1jNXXIqOJKeRAsYgrZRs3Wq0nCAzFZ+vgFSquCtW4C67BPPRFBRjcIsEhIKagHDHBPbGTbirr8CtuhozeQg1gr15MxrFBAf2Y977wOf9XM2nqrXoaJnmX7f5iOoO66CcEG37C+HuvehIuY/IF78OONPhHJSKmMNHMIc/wK5dTXbzZuK3/oFbeSX2mlVgLeHOCSRto0mpb7989kV/7iel/ON4IADOoXFE8M4B5J47vYBGC1B0bIxg8iBmatoTodPhjtBhOaETfcHOCeyan2HXr0EvPA+7YS06Nob5eIpg335vfPdoVUWDADNbo/j4dqjV+klQFS0VBx7jZnA+xsgnnxL97XmozkG5BElCcPgI0d9f6AiSU+e1tf1zIdCcQ0tFwr3vYqY/Q8eW0r77N9j1a3yaT+xFvp3JJTTaGbTb/dPa/F4gNxyTEuEbezCHjuAuH0eaLcz7H3qBC50APRUbSQlKPd7qYjabU5939snxEwQTb+OWLyPbej0EATIzQ7jrLU+MTr8fVV05SQlwAyOAVnqadYCqJ8FKlXDPO6iIJ55TGR+GCEr7jtvIbt8K0jkxnEJSwvzzEPHj28EEg9PDKRpFhG9MkP3qFjAGLSeEO3ZjpqbniUzmiyQBdOkozWee7De8UECOnyB+Yjs0mn3ghKckpjBEC4X551MVOGnqq0ZjvLK9ssoJWoy98lnmvZKm/VFQjDFT0wR73sZuWo/MVAhf2zWYS5yDRgPStJ8YOwDQaObykLRvvVsXtRkaHfEfHdQ3iPjmZ3ZuvhlK277UHpRGUYSOliGzSKXab0THQB0t+7LkB2mGTvMuQCrVhaOk2+42mr5jzGt/O82VHGvkt7NdQL8+/n/SDnc4YKjKz5h5wxcqqbvpN8yaM7kQMcOe0T/ErdHp9A7/rZ55hZB1rn423wn+B1AKqn9gISjyAAAAAElFTkSuQmCC");
+    background-position: center; background-size: contain; background-repeat: no-repeat;
+  }
+  /* Ícone do Guide: ícone quadrado com fundo transparente (64x64), gerado da imagem enviada. */
+  #barra-lateral #ver-guia::before {
+    -webkit-mask: none; mask: none;
+    width: 22px; height: 22px;
+    background: url("data:image/png;base64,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") center / contain no-repeat;
+  }
+
+  /* Trilho de modo de visualização: faixa fina de ícones à esquerda do menu. Os botões mantêm os IDs usados pelo script. */
+  .trilho {
+    width: 64px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 16px 0; background: var(--escuro); border-right: 1px solid var(--madeira-linha);
+  }
+  .vista-btn {
+    position: relative; width: 44px; height: 44px; padding: 0; border-radius: 11px;
+    border: 1px solid transparent; background: transparent; color: var(--creme-dim);
+    font-size: 0; cursor: pointer; display: grid; place-items: center;
+  }
+  .vista-btn::before {
+    content: ""; width: 20px; height: 20px; background: currentColor;
+    -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain;
+  }
+  .vista-btn:hover { background: var(--vao2); color: var(--creme); }
+  .vista-btn:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .vista-btn.ativo { background: var(--creme); color: var(--escuro); }
+  /* "Todas" é um modo sobre "Pokeidle": com Todas ativo, só ele aparece marcado. */
+  .trilho:has(#ver-todas.ativo) #ver-jogo.ativo { background: transparent; color: var(--creme-dim); }
+  #ver-jogo::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='5' width='18' height='12' rx='2' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M8 21h8M12 17v4' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='5' width='18' height='12' rx='2' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M8 21h8M12 17v4' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+  #ver-lives::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E"); }
+  #ver-guia::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16v12H8l-4 4z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16v12H8l-4 4z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  #ver-todas::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='8' height='8' rx='1.5' fill='none' stroke='black' stroke-width='2'/%3E%3Crect x='13' y='3' width='8' height='8' rx='1.5' fill='none' stroke='black' stroke-width='2'/%3E%3Crect x='3' y='13' width='8' height='8' rx='1.5' fill='none' stroke='black' stroke-width='2'/%3E%3Crect x='13' y='13' width='8' height='8' rx='1.5' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='8' height='8' rx='1.5' fill='none' stroke='black' stroke-width='2'/%3E%3Crect x='13' y='3' width='8' height='8' rx='1.5' fill='none' stroke='black' stroke-width='2'/%3E%3Crect x='3' y='13' width='8' height='8' rx='1.5' fill='none' stroke='black' stroke-width='2'/%3E%3Crect x='13' y='13' width='8' height='8' rx='1.5' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E"); }
+
+  /* ===== Pop-up de configurações: acabamento. ===== */
+  .config-caixa { width: 720px; height: 600px; max-height: 86vh; }
+  .config-topo { padding: 16px 20px; }
+  .config-topo b { font-size: 18px; }
+  .config-topo .icone-btn {
+    width: 30px; height: 30px; font-size: 18px; line-height: 1; border-radius: 50%;
+    background: var(--vao); color: var(--creme);
+  }
+  .config-abas { padding: 10px 20px 0; }
+  .config-abas .btn { padding: 9px 14px; font-size: 13px; }
+  .config-abas .btn.on, .config-abas .btn.ativo { outline: none; }
+  .config-corpo { padding: 18px 20px 20px; min-height: 0; }
+  /* Status de conexão: chip discreto em vez de barra verde cheia. */
+  .btn.conectado {
+    background: rgba(111, 208, 138, .12);
+    border: 1px solid rgba(111, 208, 138, .4);
+    color: #bdeccd;
+    box-shadow: none;
+  }
+  .linha { gap: 8px; margin-bottom: 8px; }
+  .linha > .btn.sec, #sair-twitch, #sair-kick { min-width: 72px; color: var(--creme-dim); }
+  #status-conexao:empty { display: none; }
+  /* Controles nativos no tom do app. */
+  input[type="range"] { accent-color: var(--ouro); height: 18px; background: none; border: 0; padding: 0; }
+  input[type="checkbox"] { accent-color: var(--ouro); width: 16px; height: 16px; }
+  .limite-bloco { padding: 14px 16px; border: 1px solid var(--madeira-linha); border-radius: 12px; background: var(--vao2); margin-bottom: 12px; }
+  .limite-cab { font-size: 14px; }
+  .limite-cab span:last-child { color: var(--ouro-luz); font-weight: 600; }
+  .limite-escala { font-size: 11px; color: var(--creme-dim); opacity: 1; margin-top: 4px; }
+  .limite-nota { color: var(--creme-dim); font-size: 13px; opacity: 1; }
+  .prio-lista { max-height: 380px; padding-right: 4px; }
+  .prio-linha { padding: 6px 8px; border-radius: 8px; font-size: 13px; }
+  .prio-linha:hover { background: var(--vao2); }
+  .prio-colunas { gap: 16px; }
+  .prio-colunas > div > .aviso, .prio-colunas h2, .prio-colunas b { color: var(--creme-dim); }
+  .config-corpo .aviso { color: var(--creme-dim); font-size: 13px; }
+  .config-corpo ::-webkit-scrollbar-thumb { background: #4a4a52; border: 2px solid var(--vao); }
+  .config-corpo ::-webkit-scrollbar-track { background: transparent; }
+  .config-corpo ::-webkit-scrollbar { width: 6px; }
+
+  /* Abas na lateral esquerda: cabeçalho no topo, abas e conteúdo lado a lado. */
+  .config-caixa {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .config-topo { grid-column: 1 / -1; grid-row: 1; }
+  .config-abas {
+    grid-column: 1; grid-row: 2;
+    flex-direction: column; gap: 4px;
+    padding: 14px 12px; margin: 0;
+    border-bottom: 0; border-right: 1px solid var(--madeira-linha);
+    background: var(--vao2);
+  }
+  .config-abas .btn {
+    width: 100%; text-align: left;
+    padding: 10px 12px; border-radius: 9px;
+    font-size: 13px;
+  }
+  .config-abas .btn.on { background: var(--vao); color: var(--ouro-luz); box-shadow: inset 3px 0 0 var(--ouro); }
+  .config-corpo { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; }
+  /* Aba Prioridades: texto de ajuda com respiro e logos das plataformas no lugar dos nomes. */
+  .limite-nota { margin: 0 0 20px; }
+  .prio-colunas { gap: 20px; }
+  .plat-logo { display: flex; align-items: center; height: 26px; margin: 0 0 12px; text-transform: none; letter-spacing: 0; }
+  .plat-logo svg { height: 22px; width: auto; }
+  .plat-logo span { margin-left: 8px; font: 700 15px Bahnschrift, "Segoe UI", sans-serif; }
+  /* Botões de conexão: logo da plataforma à esquerda do texto (o script só muda o texto). */
+  #conectar-twitch, #conectar-kick { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  #conectar-twitch::before, #conectar-kick::before {
+    content: ""; flex: none; width: 16px; height: 16px;
+    -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain;
+  }
+  #conectar-twitch::before {
+    background: #9146FF;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z'/%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z'/%3E%3C/svg%3E");
+  }
+  #conectar-kick::before {
+    background: #53FC18;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z'/%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z'/%3E%3C/svg%3E");
+  }
 </style>
 </head>
 <body>
 <aside id="barra-lateral">
   <div class="cabecalho-lateral">
-    <h1 class="titulo">PokeIdleDeck</h1>
-    <button class="btn sec icone-btn" id="alternar-barra" type="button" title="Minimizar painel" aria-label="Minimizar painel" aria-expanded="true" aria-controls="barra-lateral">‹</button>
+    <div class="marca-titulo">
+      <img src="icone.png" alt="" width="30" height="30">
+      <h1 class="titulo">PokeIdleDeck</h1>
+    </div>
+  </div>
+
+  <div class="vistas" role="group" aria-label="Modo de visualização">
+    <button type="button" class="vista-btn" id="ver-jogo" title="Pokeidle" aria-label="Pokeidle">Pokeidle</button>
+    <button type="button" class="vista-btn" id="ver-guia" title="Guide" aria-label="Guide">Guide</button>
+    <button type="button" class="vista-btn" id="ver-lives" title="Lives" aria-label="Lives">Lives</button>
+    <button type="button" class="vista-btn" id="ver-todas" title="Ver todas as instâncias ao mesmo tempo" aria-label="Todas">Todas</button>
   </div>
 
   <section class="painel">
     <h2>Instâncias</h2>
     <div class="instancias" id="lista-instancias"></div>
     <div class="linha">
-      <button class="btn icone-btn" id="nova-instancia" title="Nova instância" aria-label="Nova instância">+</button>
-      <button class="btn sec icone-btn" id="renomear-instancia" title="Renomear a instância selecionada" aria-label="Renomear">✎</button>
-      <button class="btn sec icone-btn" id="remover-instancia" title="Remover instância" aria-label="Remover instância">🗑</button>
+      <button class="btn" id="nova-instancia" title="Nova instância" aria-label="Nova instância">+ Nova instância</button>
+      <button class="btn sec icone-btn" id="renomear-instancia" title="Renomear a instância selecionada" aria-label="Renomear">Renomear</button>
+      <button class="btn sec icone-btn" id="remover-instancia" title="Remover instância" aria-label="Remover instância">Remover</button>
     </div>
   </section>
 
-  <div class="barra-vista">
-    <button class="btn sec" id="ver-jogo" data-curto="P" title="Pokeidle">Pokeidle</button>
-    <button class="btn sec" id="ver-lives" data-curto="L" title="Lives">Lives</button>
-    <button class="btn sec" id="ver-guia" data-curto="G" title="Guide">Guide</button>
-    <button class="btn sec" id="ver-todas" data-curto="T" title="Ver todas as instâncias ao mesmo tempo">Todas</button>
-  </div>
+  <div class="lista-mini" id="lista-mini"></div>
 
-  <section class="painel" id="painel-conexoes" hidden>
-    <h2>Conexões desta instância</h2>
-    <div class="linha">
-      <button class="btn" id="conectar-twitch">Conectar Twitch</button>
-      <button class="btn sec" id="sair-twitch">Sair</button>
-    </div>
-    <div class="linha">
-      <button class="btn" id="conectar-kick">Conectar Kick</button>
-      <button class="btn sec" id="sair-kick">Sair</button>
-    </div>
-    <p class="aviso" id="status-conexao"></p>
-  </section>
-
-  <button type="button" class="btn sec apoio-dev" id="apoiar-dev" data-curto="♥" title="Apoie o dev">Apoie o dev</button>
+  <button type="button" class="btn sec apoio-dev" id="apoiar-dev" title="Apoie o dev" aria-label="Apoie o dev"><svg class="coracao" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.4-9.5 9-9.5 9z"/></svg>Apoie o dev</button>
+  <button type="button" class="btn sec" id="abrir-config" data-curto="⚙" title="Configurações">⚙ Configurações</button>
 </aside>
+
+<div id="config-modal" hidden>
+  <div class="config-caixa painel" role="dialog" aria-label="Configurações">
+    <div class="config-topo"><b>Configurações desta instância</b><button type="button" class="btn sec icone-btn" id="config-fechar" aria-label="Fechar">×</button></div>
+    <div class="config-abas">
+      <button type="button" class="btn sec on" data-config-aba="conexoes">Conexões</button>
+      <button type="button" class="btn sec" data-config-aba="limites">Lives abertas</button>
+      <button type="button" class="btn sec" data-config-aba="prioridades">Prioridades</button>
+      <button type="button" class="btn sec" data-config-aba="tema">Tema</button>
+    </div>
+    <div class="config-corpo">
+      <div data-config-painel="conexoes">
+        <div class="linha lives-linha"><span class="lives-rotulo">Lives desta instância</span><span class="lives-estado" id="lives-estado">Desligadas</span><span class="lives-sw" id="lives-sw" aria-hidden="true"></span></div>
+        <div class="linha">
+          <button class="btn" id="conectar-twitch">Conectar Twitch</button>
+          <button class="btn sec" id="sair-twitch">Sair</button>
+        </div>
+        <div class="linha">
+          <button class="btn" id="conectar-kick">Conectar Kick</button>
+          <button class="btn sec" id="sair-kick">Sair</button>
+        </div>
+        <p class="aviso" id="status-conexao"></p>
+      </div>
+      <div data-config-painel="limites" hidden>
+        <p class="limite-nota">Arraste: 0 = sem limite. Só vale com a conta conectada.</p>
+        <div class="limite-bloco">
+          <div class="limite-cab"><span>Twitch</span><span id="limite-twitch-valor">Sem limite</span></div>
+          <input type="range" min="0" max="20" step="1" value="0" id="limite-twitch" disabled>
+          <div class="limite-escala" data-regua></div>
+        </div>
+        <div class="limite-bloco">
+          <div class="limite-cab"><span>Kick</span><span id="limite-kick-valor">Sem limite</span></div>
+          <input type="range" min="0" max="20" step="1" value="0" id="limite-kick" disabled>
+          <div class="limite-escala" data-regua></div>
+        </div>
+      </div>
+      <div data-config-painel="tema" hidden>
+        <p class="limite-nota">Escolha o visual do app. O PokeIdle usa as cores do jogo.</p>
+        <div class="tema-opcoes">
+          <button type="button" class="tema-op" data-tema-op="dark"><span class="tema-amostra" style="background:linear-gradient(#1f1f22,#232326);box-shadow:inset 0 -6px 0 #f2b84b"></span><b>Dark</b><small>Padrão atual</small></button>
+          <button type="button" class="tema-op" data-tema-op="light"><span class="tema-amostra" style="background:linear-gradient(#f2f2f5,#ffffff);box-shadow:inset 0 -6px 0 #d99a1e"></span><b>Light</b><small>Claro e neutro</small></button>
+          <button type="button" class="tema-op" data-tema-op="pokeidle"><span class="tema-amostra" style="background:linear-gradient(#bd6951,#33202b);box-shadow:inset 0 -6px 0 #e2a93f"></span><b>PokeIdle</b><small>Cores do jogo</small></button>
+        </div>
+      </div>
+      <div data-config-painel="prioridades" hidden>
+        <p class="limite-nota">Marque as lives que quer e ordene com ▲ ▼. Se nenhuma prioritária estiver online, o app completa com outras.</p>
+        <div class="prio-colunas">
+          <div>
+            <h2 class="plat-logo" role="img" aria-label="Twitch"><svg viewBox="0 0 24 24" style="fill:#9146FF"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span style="color:#9146FF">Twitch</span></h2>
+            <div id="prio-twitch" class="prio-lista"></div>
+          </div>
+          <div>
+            <h2 class="plat-logo" role="img" aria-label="Kick"><svg viewBox="0 0 24 24" style="fill:#53FC18"><path d="M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z"/></svg><span style="color:#53FC18">Kick</span></h2>
+            <div id="prio-kick" class="prio-lista"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div id="apoio-modal" hidden>
   <div class="apoio-caixa" role="dialog" aria-label="Apoie o dev">
     <div class="apoio-topo"><b>Apoie o dev</b><button type="button" id="apoio-fechar" aria-label="Fechar">×</button></div>
-    <div class="apoio-corpo"></div>
+    <div class="apoio-abas">
+      <button type="button" class="btn sec on" id="apoio-aba-indique" data-aba="indique">Indique &amp; Ganhe</button>
+      <button type="button" class="btn sec" id="apoio-aba-pix" data-aba="pix">Pix</button>
+    </div>
+    <div class="apoio-corpo">
+      <div class="apoio-op" data-painel="indique">
+        <span class="apoio-rotulo">Seu código de indicação</span>
+        <p class="apoio-instrucao">No jogo, abra <i>Indique &amp; ganhe</i> e cole este código:</p>
+        <div class="apoio-codigo"><code id="apoio-codigo">6JMXQ2S</code><button type="button" class="btn sec" id="apoio-copiar">Copiar</button></div>
+        <div class="apoio-dica">Toda compra de gemas e diamantes feita por quem usar o código gera uma porcentagem como bônus para o projeto.</div>
+      </div>
+      <div class="apoio-op apoio-pix-painel" data-painel="pix" hidden>
+        <div class="apoio-pix"></div>
+      </div>
+    </div>
   </div>
 </div>
 
 <main>
+    <button class="btn sec icone-btn" id="alternar-barra" type="button" title="Minimizar painel" aria-label="Minimizar painel" aria-expanded="true" aria-controls="barra-lateral">‹</button>
+  <div id="modo-bar" class="modo-bar" hidden>
+    <div class="seg-modo" role="group" aria-label="Modo de visualização">
+      <button type="button" id="modo-unica" class="on">Única</button>
+      <button type="button" id="modo-todas">Todas</button>
+    </div>
+  </div>
   <div id="corpo">
     <div id="area" data-vista="jogo"><button class="btn sec" id="alternar-miniaturas" type="button" aria-expanded="true">Recolher miniaturas</button></div>
     <div id="guia" hidden></div>
@@ -700,11 +1223,10 @@
 
     quadro.hidden = true;
     let descarregar = null;
-    let recarregar = null;
     const url = (p === 'twitch' ? 'https://www.twitch.tv/' : 'https://kick.com/') + c;
     // Monta o webview da live. Resolve quando a live dá sinal (saldo ou online) ou em 15 s, para a fila seguir.
     const montarLive = () => new Promise((resolve) => {
-      if (!quadro.isConnected || quadro.querySelector('webview')) return resolve();
+      if (!quadro.isConnected || !quadro._permitido || quadro.querySelector('webview')) return resolve();
       const wv = document.createElement('webview');
       wv.partition = particao(id, p);
       wv.src = url;
@@ -740,7 +1262,7 @@
               descarregar = null;
               if (!quadro.isConnected || !quadro.hidden || quadro.querySelector('webview') !== wv) return;
               wv.remove();
-              recarregar = setTimeout(() => enfileirarLive(k, montarLive), 5 * 60 * 1000);
+              quadro.hidden = true;
             }, 60 * 1000);
           }
         }
@@ -752,6 +1274,15 @@
       });
       quadro.prepend(wv);
     });
+    // Fecha a página desta live (sai do ar ou o quadro é removido). O quadro some até voltar a ficar online.
+    quadro._montar = montarLive;
+    quadro._soltar = () => {
+      quadro._permitido = false;
+      clearTimeout(descarregar);
+      descarregar = null;
+      quadro.querySelector('webview')?.remove();
+      quadro.hidden = true;
+    };
     const controles = criarControlesResgate(id, p, c, quadro);
     const msg = document.createElement('div');
     msg.className = 'msg-live';
@@ -780,8 +1311,7 @@
       dono.canais = dono.canais.filter(i => !(i.plataforma === p && i.canal === c));
       salvar();
       quadro.remove();
-      clearTimeout(descarregar);
-      clearTimeout(recarregar);
+      quadro._soltar();
       saldos.delete(k);
       desenharSaldos();
       atualizarVazio();
@@ -793,7 +1323,7 @@
 
     quadro.append(veu, rotulo, controles, msg, premios, fechar);
     containerDe(id).querySelector(`.grid-plat[data-p="${p}"]`).append(quadro);
-    enfileirarLive(k, montarLive);
+    // Sem página até a lista da tela de bônus dizer que a live está online (sincronizarCanais).
   }
 
   // Cria o quadro de cada live que ainda não existe, em todas as instâncias.
@@ -831,6 +1361,8 @@
         try { await window.projeto.gravarLives(partition, ativo); } catch { /* sem gravação: vale só nesta sessão */ }
       }
       livesOn.set(inst.id, !!ativo);
+      if (cfg.limites && typeof cfg.limites === 'object') limitesDa.set(inst.id, cfg.limites);
+      if (cfg.prioridades && typeof cfg.prioridades === 'object') prioridadesDa.set(inst.id, cfg.prioridades);
       // Resgates desta instância: lê do JSON; se ainda não existe, copia a escolha antiga (estado-app.json).
       if (cfg.resgates && typeof cfg.resgates === 'object') {
         resgatesDa.set(inst.id, cfg.resgates);
@@ -848,9 +1380,7 @@
   }
 
   // Quando o botão Lives muda numa instância (pelo card no jogo).
-  window.projeto.onLivesConfig(({ partition, ativo }) => {
-    const inst = estado.instancias.find((i) => particao(i.id, 'game') === partition);
-    if (!inst) return;
+  function aplicarLivesDa(inst, ativo) {
     livesOn.set(inst.id, !!ativo);
     if (ativo) {
       desenharGrades();
@@ -860,6 +1390,23 @@
     else removerLivesDaInstancia(inst.id);
     sincronizarResgates();
     mostrarAtiva();
+  }
+
+  window.projeto.onLivesConfig(({ partition, ativo }) => {
+    const inst = estado.instancias.find((i) => particao(i.id, 'game') === partition);
+    if (!inst) return;
+    aplicarLivesDa(inst, ativo);
+  });
+
+  // Interruptor "Lives desta instância" no painel de Configurações: grava e aplica na instância ativa.
+  document.querySelector('.lives-linha').addEventListener('click', async () => {
+    const inst = ativa();
+    if (!inst) return;
+    const novo = !livesAtivasDa(inst);
+    try { await window.projeto.gravarLives(particao(inst.id, 'game'), novo); }
+    catch { /* sem gravação: vale só nesta sessão */ }
+    aplicarLivesDa(inst, novo);
+    atualizarBotaoLives();
   });
 
   function desenharGrades() {
@@ -911,25 +1458,146 @@
     jogo.append(wv);
   }
 
+  // Limite de lives abertas por instância e plataforma (null = sem limite). Só vale com a conta conectada.
+  const limitesDa = new Map();
+  const vivosDa = new Map(); // "id|plataforma" -> Set de canais online na última leitura da tela de bônus
+  function limiteDe(id, p) {
+    const v = (limitesDa.get(id) || {})[p];
+    return Number.isInteger(v) && v >= 0 ? v : Infinity;
+  }
+  // Prioridades por instância e plataforma (lista ordenada de canais), e as parceiras lidas da tela de bônus.
+  const prioridadesDa = new Map();
+  const parceirasDa = new Map(); // "id|plataforma" -> lista de parceiras
+  // Escolhe quais lives abrir: primeiro as prioritárias online (na ordem do painel); se faltar,
+  // completa com outras online até o limite. Quando uma prioritária volta, ela entra no lugar.
+  function aplicarLimite(id, p) {
+    const inst = instancia(id);
+    if (!inst) return;
+    const vivos = vivosDa.get(id + '|' + p) || new Set();
+    const limite = inst.conectadas[p] && livesAtivasDa(inst) ? limiteDe(id, p) : 0;
+    const prio = (prioridadesDa.get(id) || {})[p] || [];
+    const escolhidas = [];
+    for (const c of prio) if (vivos.has(c) && escolhidas.length < limite) escolhidas.push(c);
+    for (const c of vivos) if (!prio.includes(c) && escolhidas.length < limite) escolhidas.push(c);
+    for (const q of containerDe(id)?.querySelectorAll(`.quadro[data-chave^="${id}|${p}:"]`) ?? []) {
+      const canal = q.dataset.chave.split(':')[1];
+      if (escolhidas.includes(canal)) {
+        q._permitido = true;
+        if (!q.querySelector('webview') && q._montar) enfileirarLive(q.dataset.chave, q._montar);
+      } else {
+        q._permitido = false;
+        q._soltar?.();
+      }
+    }
+  }
+
+  // Painel de prioridade: marca as lives e ordena com ▲ ▼ (só para a instância ativa).
+  function desenharPrioridades() {
+    const inst = ativa();
+    if (!inst) return;
+    for (const p of ['twitch', 'kick']) {
+      const box = document.getElementById('prio-' + p);
+      const prio = (prioridadesDa.get(inst.id) || {})[p] || [];
+      const parceiras = parceirasDa.get(inst.id + '|' + p) || [];
+      const todas = [...prio, ...parceiras.filter((c) => !prio.includes(c))];
+      box.replaceChildren();
+      if (!todas.length) {
+        const nota = document.createElement('p');
+        nota.className = 'limite-nota';
+        nota.textContent = 'Aguardando a próxima leitura da tela de bônus.';
+        box.append(nota);
+        continue;
+      }
+      todas.forEach((c, i) => {
+        const marcado = prio.includes(c);
+        const linha = document.createElement('div');
+        linha.className = 'prio-linha';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = marcado;
+        cb.disabled = !inst.conectadas[p];
+        cb.onchange = () => mudarPrioridade(p, c, cb.checked);
+        const nome = document.createElement('span');
+        nome.textContent = c;
+        linha.append(cb, nome);
+        if (marcado) {
+          const pos = prio.indexOf(c);
+          const acima = document.createElement('button');
+          acima.type = 'button'; acima.className = 'btn sec'; acima.textContent = '▲';
+          acima.disabled = pos === 0;
+          acima.onclick = () => moverPrioridade(p, c, -1);
+          const abaixo = document.createElement('button');
+          abaixo.type = 'button'; abaixo.className = 'btn sec'; abaixo.textContent = '▼';
+          abaixo.disabled = pos === prio.length - 1;
+          abaixo.onclick = () => moverPrioridade(p, c, 1);
+          linha.append(acima, abaixo);
+        }
+        box.append(linha);
+      });
+    }
+  }
+  function salvarPrioridades(id, p, lista) {
+    const atual = { ...(prioridadesDa.get(id) || {}), [p]: lista };
+    prioridadesDa.set(id, atual);
+    window.projeto.configGravar(particao(id, 'game'), { prioridades: atual }).catch(() => {});
+    aplicarLimite(id, p);
+    desenharPrioridades();
+  }
+  function mudarPrioridade(p, canal, marcar) {
+    const id = ativa().id;
+    let lista = [...((prioridadesDa.get(id) || {})[p] || [])];
+    if (marcar) {
+      if (!lista.includes(canal)) lista.push(canal);
+      // A prioritária precisa ter quadro para poder abrir.
+      const inst = instancia(id);
+      if (!inst.canais.some((i) => i.plataforma === p && i.canal === canal)) {
+        inst.canais.push({ plataforma: p, canal });
+        salvar();
+        desenharGrades();
+      }
+    } else {
+      lista = lista.filter((c) => c !== canal);
+    }
+    salvarPrioridades(id, p, lista);
+  }
+  function moverPrioridade(p, canal, delta) {
+    const id = ativa().id;
+    const lista = [...((prioridadesDa.get(id) || {})[p] || [])];
+    const i = lista.indexOf(canal);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= lista.length) return;
+    [lista[i], lista[j]] = [lista[j], lista[i]];
+    salvarPrioridades(id, p, lista);
+  }
+
   // Adiciona às lives da instância os canais ao vivo da tela de bônus do jogo.
-  function sincronizarCanais(id, lista) {
+  // Recebe { plataforma, lista } da tela de bônus. Só abre (webview) as lives que estão online;
+  // as offline ficam sem página, para não gastar memória. Uma live que sai do ar é fechada.
+  function sincronizarCanais(id, dados) {
     const inst = instancia(id);
     if (!inst || !livesAtivasDa(inst)) return;
+    const plataforma = dados?.plataforma;
+    if (!['twitch', 'kick'].includes(plataforma) || !inst.conectadas[plataforma]) return;
+    // Lista de parceiras desta plataforma: guardada em memória e no arquivo parceiras-<instância>.json.
+    if (Array.isArray(dados.parceiras)) {
+      parceirasDa.set(id + '|' + plataforma, dados.parceiras);
+      window.projeto.gravarParceiras(particao(id, 'game'), plataforma, dados.parceiras).catch(() => {});
+    }
+    const vivos = new Set();
     let novos = 0;
-    for (const item of lista) {
+    for (const item of Array.isArray(dados.lista) ? dados.lista : []) {
       const canal = String(item.canal || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
-      if (!canal || !['twitch', 'kick'].includes(item.plataforma)) continue;
-      // Só entra live de instância conectada àquela plataforma.
-      if (!inst.conectadas[item.plataforma]) continue;
-      if (inst.canais.some(i => i.plataforma === item.plataforma && i.canal === canal)) continue;
-      inst.canais.push({ plataforma: item.plataforma, canal });
+      if (!canal) continue;
+      vivos.add(canal);
+      if (inst.canais.some(i => i.plataforma === plataforma && i.canal === canal)) continue;
+      inst.canais.push({ plataforma, canal });
       novos++;
     }
-    if (!novos) return;
-    salvar();
-    desenharGrades();
-    atualizarVazio();
-    if (ativa().id === id) {
+    if (novos) { salvar(); desenharGrades(); atualizarVazio(); }
+    vivosDa.set(id + '|' + plataforma, vivos);
+    aplicarLimite(id, plataforma);
+    if (ativa().id === id) desenharPrioridades();
+    if (novos && ativa().id === id) {
       const aviso = document.getElementById('aviso');
       if (aviso) aviso.textContent = novos + ' live(s) nova(s) vinda(s) da tela de bônus.';
     }
@@ -1020,9 +1688,53 @@
       }
     }
     salvar();
+    // Campos de limite: habilitados só com a conta conectada; mostram o valor desta instância.
+    if (inst.id === ativa().id) {
+      for (const p of ['twitch', 'kick']) {
+        const campo = document.getElementById('limite-' + p);
+        const v = (limitesDa.get(inst.id) || {})[p];
+        campo.disabled = !inst.conectadas[p];
+        if (document.activeElement !== campo) mostrarLimite(p, Number.isInteger(v) ? v : 0);
+      }
+    }
+    for (const p of ['twitch', 'kick']) aplicarLimite(inst.id, p);
+    if (inst.id === ativa().id) desenharPrioridades();
     // Ao conectar, carrega o jogo desta instância (sincroniza as lives) e mostra as lives.
     if (temConexao(inst)) { garantirJogo(inst.id); desenharGrades(); }
     atualizarVazio();
+  }
+
+  // Régua de cada barra: todos os números de 0 a 20, alinhados às posições do controle (múltiplos de 5 em destaque).
+  for (const regua of document.querySelectorAll('[data-regua]')) {
+    regua.replaceChildren();
+    for (let n = 0; n <= 20; n++) {
+      const s = document.createElement('span');
+      s.textContent = String(n);
+      s.style.left = `calc(8px + (100% - 16px) * ${n} / 20)`;
+      if (n % 5 === 0) s.className = 'maior';
+      regua.append(s);
+    }
+  }
+
+  // Mostra o valor da barra: 0 = sem limite.
+  function mostrarLimite(p, n) {
+    document.getElementById('limite-' + p).value = n;
+    document.getElementById('limite-' + p + '-valor').textContent = n === 0 ? 'Sem limite' : n + (n === 1 ? ' live' : ' lives');
+  }
+  // Grava o limite de uma plataforma na instância ativa (0 = sem limite, guardado como null) e aplica na hora.
+  function mudarLimite(p, n) {
+    const id = ativa().id;
+    const valor = n > 0 ? n : null;
+    const atual = { ...(limitesDa.get(id) || {}), [p]: valor };
+    limitesDa.set(id, atual);
+    window.projeto.configGravar(particao(id, 'game'), { limites: atual }).catch(() => {});
+    aplicarLimite(id, p);
+  }
+  for (const p of ['twitch', 'kick']) {
+    const campo = document.getElementById('limite-' + p);
+    // Enquanto arrasta, só mostra o número; ao soltar, grava e aplica.
+    campo.oninput = () => mostrarLimite(p, Number(campo.value));
+    campo.onchange = () => mudarLimite(p, Number(campo.value));
   }
 
   async function sair(p) {
@@ -1064,6 +1776,19 @@
   function desenharLista() {
     const lista = document.getElementById('lista-instancias');
     lista.replaceChildren();
+    // Versão recolhida: quadrados numerados, um por instância, clique troca de instância.
+    const mini = document.getElementById('lista-mini');
+    mini.replaceChildren();
+    estado.instancias.forEach((inst, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'inst-mini' + (inst.id === ativa().id ? ' ativo' : '');
+      b.textContent = String(i + 1);
+      b.title = inst.nome;
+      b.setAttribute('aria-label', inst.nome);
+      b.onclick = () => { estado.ativa = inst.id; salvar(); renomeando = null; mostrarAtiva(); };
+      mini.append(b);
+    });
     for (const inst of estado.instancias) {
       const linha = document.createElement('div');
       linha.className = 'inst-linha';
@@ -1203,6 +1928,10 @@
   function atualizarBotaoLives() {
     const on = livesAtivasDa(ativa());
     document.getElementById('ver-lives').hidden = !on;
+    // Configurações desta instância: estado das lives e bloqueio das opções que dependem delas.
+    document.getElementById('config-modal').dataset.lives = on ? 'on' : 'off';
+    document.getElementById('lives-estado').textContent = on ? 'Ligadas' : 'Desligadas';
+    document.getElementById('lives-sw').classList.toggle('on', on);
     if (!on && vista === 'lives') vista = 'jogo';
   }
 
@@ -1242,13 +1971,15 @@
     document.getElementById('area').classList.toggle('todas', modoTodas && vista !== 'guia');
     atualizarTodas();
     document.getElementById('ver-todas').classList.toggle('ativo', modoTodas);
+    document.getElementById('modo-unica').classList.toggle('on', !modoTodas);
+    document.getElementById('modo-todas').classList.toggle('on', modoTodas);
+    document.getElementById('modo-bar').hidden = vista !== 'jogo';
     atualizarMiniaturas(id);
     document.getElementById('area').dataset.vista = vista;
     document.getElementById('area').hidden = vista === 'guia';
     if (vista === 'guia') abrirGuia(); else fecharGuia();
     document.getElementById('ver-guia').classList.toggle('ativo', vista === 'guia');
     atualizarSaldoLateral();
-    document.getElementById('painel-conexoes').hidden = vista !== 'lives';
     document.getElementById('ver-lives').classList.toggle('ativo', vista === 'lives');
     document.getElementById('ver-jogo').classList.toggle('ativo', vista === 'jogo');
     if (vista === 'jogo') garantirJogo(id);
@@ -1266,6 +1997,9 @@
   document.getElementById('ver-jogo').onclick = () => { vista = 'jogo'; modoTodas = false; mostrarAtiva(); };
   document.getElementById('ver-guia').onclick = () => { vista = 'guia'; modoTodas = false; mostrarAtiva(); };
   document.getElementById('ver-todas').onclick = () => { modoTodas = !modoTodas; if (modoTodas) vista = 'jogo'; mostrarAtiva(); };
+  // Barra Única / Todas no topo do jogo: usa o mesmo botão oculto, sem duplicar a lógica.
+  document.getElementById('modo-unica').onclick = () => { if (modoTodas) document.getElementById('ver-todas').click(); };
+  document.getElementById('modo-todas').onclick = () => { if (!modoTodas) document.getElementById('ver-todas').click(); };
   document.getElementById('alternar-miniaturas').onclick = () => {
     miniaturasRecolhidas = !miniaturasRecolhidas;
     localStorage.setItem('pv-miniaturas-recolhidas', miniaturasRecolhidas ? '1' : '0');
@@ -1334,23 +2068,77 @@
   document.getElementById('sair-twitch').onclick = () => sair('twitch');
   document.getElementById('sair-kick').onclick = () => sair('kick');
 
+  // Pop-up de configurações (centralizado, tamanho fixo): abas Conexões, Lives abertas e Prioridades.
+  const configModal = document.getElementById('config-modal');
+  function mostrarAbaConfig(aba) {
+    for (const b of configModal.querySelectorAll('[data-config-aba]')) b.classList.toggle('on', b.dataset.configAba === aba);
+    for (const p of configModal.querySelectorAll('[data-config-painel]')) p.hidden = p.dataset.configPainel !== aba;
+  }
+  function abrirConfig() {
+    configModal.hidden = false;
+    atualizarConexoes();
+    desenharPrioridades();
+  }
+  function fecharConfig() { configModal.hidden = true; }
+  document.getElementById('abrir-config').onclick = abrirConfig;
+  document.getElementById('config-fechar').onclick = fecharConfig;
+  configModal.addEventListener('click', (e) => { if (e.target === configModal) fecharConfig(); });
+  // Tema do app: dark (padrão), light e PokeIdle (cores do jogo). Fica salvo neste computador.
+  function aplicarTema(t) {
+    document.documentElement.dataset.tema = t;
+    localStorage.setItem('pv-tema', t);
+    for (const b of document.querySelectorAll('[data-tema-op]')) b.classList.toggle('on', b.dataset.temaOp === t);
+  }
+  aplicarTema(localStorage.getItem('pv-tema') || 'dark');
+  for (const b of document.querySelectorAll('[data-tema-op]')) b.onclick = () => aplicarTema(b.dataset.temaOp);
+  for (const b of configModal.querySelectorAll('[data-config-aba]')) b.onclick = () => mostrarAbaConfig(b.dataset.configAba);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !configModal.hidden) fecharConfig(); });
+  mostrarAbaConfig('conexoes');
+
   document.getElementById('popup-premios-fechar').onclick = fecharPopupPremios;
   document.getElementById('popup-premios').addEventListener('click', (e) => { if (e.target.id === 'popup-premios') fecharPopupPremios(); });
   // Apoie o dev: abre o preview do link num pop-up; fechar (× ou clicar fora) apaga a janela.
   const apoioModal = document.getElementById('apoio-modal');
-  function fecharApoio() { apoioModal.querySelector('webview')?.remove(); apoioModal.hidden = true; }
-  function abrirApoio() {
-    if (!apoioModal.querySelector('webview')) {
+  const apoioPix = apoioModal.querySelector('.apoio-pix');
+  // Troca entre as abas: "indique" (código) e "pix" (LivePix, carregado só ao abrir a aba).
+  function mostrarAbaApoio(aba) {
+    for (const b of apoioModal.querySelectorAll('.apoio-abas button')) b.classList.toggle('on', b.dataset.aba === aba);
+    for (const p of apoioModal.querySelectorAll('[data-painel]')) p.hidden = p.dataset.painel !== aba;
+    apoioModal.querySelector('.apoio-caixa').classList.toggle('pix-ativo', aba === 'pix');
+    if (aba === 'pix' && !apoioPix.querySelector('webview')) {
       const wv = document.createElement('webview');
       wv.partition = 'persist:guia';
       wv.src = 'https://livepix.gg/iamversus';
       wv.setAttribute('allowpopups', '');
       // Reduz um pouco a página para caber na janela sem barra de rolagem.
       wv.addEventListener('dom-ready', () => { try { wv.setZoomFactor(0.8); } catch { /* ainda não disponível */ } });
-      apoioModal.querySelector('.apoio-corpo').append(wv);
+      // Esconde o cabeçalho (modo claro e Entrar) e o chat da Livia na página do LivePix; reaplica a cada carregamento.
+      const esconderLivepix = `(() => {
+        const tema = [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Ativar modo claro');
+        if (tema && tema.parentElement) tema.parentElement.style.display = 'none';
+        const livia = document.getElementById('livia-agent-container');
+        if (livia) livia.style.display = 'none';
+      })();`;
+      wv.addEventListener('did-stop-loading', () => { wv.executeJavaScript(esconderLivepix).catch(() => {}); });
+      apoioPix.append(wv);
     }
-    apoioModal.hidden = false;
   }
+  function fecharApoio() {
+    apoioPix.querySelector('webview')?.remove();
+    apoioModal.hidden = true;
+  }
+  function abrirApoio() {
+    apoioPix.querySelector('webview')?.remove();
+    apoioModal.hidden = false;
+    mostrarAbaApoio('indique');
+  }
+  for (const b of apoioModal.querySelectorAll('.apoio-abas button')) b.onclick = () => mostrarAbaApoio(b.dataset.aba);
+  document.getElementById('apoio-copiar').onclick = async (e) => {
+    const codigo = document.getElementById('apoio-codigo').textContent;
+    try { await navigator.clipboard.writeText(codigo); e.target.textContent = 'Copiado!'; }
+    catch { e.target.textContent = 'Erro ao copiar'; }
+    setTimeout(() => { e.target.textContent = 'Copiar'; }, 1500);
+  };
   document.getElementById('apoiar-dev').onclick = abrirApoio;
   document.getElementById('apoio-fechar').onclick = fecharApoio;
   apoioModal.addEventListener('click', (e) => { if (e.target === apoioModal) fecharApoio(); });
@@ -1359,7 +2147,11 @@
   const ajustarEscalaTodas = () => {
     for (const c of document.querySelectorAll('.inst')) {
       if (!c.dataset.escalaVigiada) { observadorEscala.observe(c); c.dataset.escalaVigiada = '1'; }
-      c.style.setProperty('--s', String(Math.min(c.clientWidth / 1280, c.clientHeight / 800) || 0.3));
+      // Quadro com proporção quase igual à do jogo (até ~6% de diferença): preenche o quadro e corta só a borda mínima.
+      // Quadro muito diferente: mostra o jogo inteiro, com faixa preta.
+      const sx = c.clientWidth / 1280, sy = c.clientHeight / 800;
+      const proporcao = sx / (sy || 1);
+      c.style.setProperty('--s', String((proporcao >= 0.94 && proporcao <= 1.06 ? Math.max(sx, sy) : Math.min(sx, sy)) || 0.3));
     }
   };
   // Organiza os previews de "Todas" sem vãos: 1 ocupa tudo; 2 lado a lado; 4 em 2x2; 5 em 3+2.
@@ -1369,7 +2161,8 @@
     const insts = [...document.querySelectorAll('.inst')];
     const n = insts.length;
     if (!n) return;
-    const aspecto = area.clientHeight / Math.max(1, area.clientWidth);
+    // Proporção do jogo (1280x800) entra na conta: cada preview tende a ficar com a mesma forma do jogo.
+    const aspecto = (area.clientHeight / Math.max(1, area.clientWidth)) * (1280 / 800);
     const R = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * aspecto))));
     const base = Math.floor(n / R);
     const extra = n % R;
